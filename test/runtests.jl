@@ -443,10 +443,11 @@ end
         i2 = Index(2)
         i12 = Index(1, 2)
 
-        # The two Hoffman conventions agree on depth-one inputs.
-        expected_depth_one = Index(shuffle_product(Hoffman(i1), Hoffman(i2)))
-        @test shuffle_product(i1, i2; orientation=:left) == expected_depth_one
-        @test shuffle_product(i1, i2; orientation=:right) == expected_depth_one
+        # Even depth-one products depend on the chosen Hoffman convention.
+        expected_depth_one_left = 2 * Index(1, 2) + Index(2, 1)
+        expected_depth_one_right = Index(1, 2) + 2 * Index(2, 1)
+        @test shuffle_product(i1, i2; orientation=:left) == expected_depth_one_left
+        @test shuffle_product(i1, i2; orientation=:right) == expected_depth_one_right
 
         # For multi-index inputs, the two conventions are genuinely different.
         expected_left = 3 * Index(1, 1, 2) + Index(1, 2, 1)
@@ -482,7 +483,7 @@ end
 
         # Orientation must also be preserved by square and power helpers.
         mixed = Index(1) + Index(1, 2) + Index(3)
-        @test shuffle_square(mixed; orientation=:right) ==
+        @test MzvHoffmanAlgebra.shuffle_square(mixed; orientation=:right) ==
               shuffle_product(mixed, mixed; orientation=:right)
         expected_cube = shuffle_product(
             shuffle_product(mixed, mixed; orientation=:right),
