@@ -2,6 +2,7 @@ using Test
 using MzvHoffmanAlgebra
 
 include("test_datas.jl")
+include("test_lecture_notes.jl")
 
 # ==========================================
 # Random Generators (from test_heavy.jl)
@@ -439,13 +440,100 @@ end
     end
 
     @testset "Optimized Index Shuffle" begin
-        # Check if orientation is accepted (even if ignored by logic, it shouldn't error)
         i1 = Index(1)
         i2 = Index(2)
-        # (1) ш (2) = 2*(1,2) + (2,1)
-        expected = Index( shuffle_product(Hoffman(i1), Hoffman(i2)) )
-        @test shuffle_product(i1, i2, orientation=:left) == expected
-        @test shuffle_product(i1, i2, orientation=:right) == expected
+        i12 = Index(1, 2)
+
+        # Even depth-one products depend on the chosen Hoffman convention.
+        expected_depth_one_left = 2 * Index(1, 2) + Index(2, 1)
+        expected_depth_one_right = Index(1, 2) + 2 * Index(2, 1)
+        @test shuffle_product(i1, i2; orientation=:left) == expected_depth_one_left
+        @test shuffle_product(i1, i2; orientation=:right) == expected_depth_one_right
+
+        # For multi-index inputs, the two conventions are genuinely different.
+        expected_left = 3 * Index(1, 1, 2) + Index(1, 2, 1)
+        expected_right = 2 * Index(1, 1, 2) + 2 * Index(1, 2, 1)
+        @test shuffle_product(i12, i1; orientation=:left) == expected_left
+        @test shuffle_product(i12, i1; orientation=:right) == expected_right
+
+        # Differential checks against the direct Hoffman-word shuffle.
+        sample_indices = [
+            Index(1), Index(2), Index(1, 2), Index(2, 1), Index(1, 1, 2)
+        ]
+        for orientation in (:left, :right)
+            for a in sample_indices, b in sample_indices
+                direct = Index(
+                    shuffle_product(
+                        Hoffman(a; orientation=orientation),
+                        Hoffman(b; orientation=orientation)
+                    );
+                    orientation=orientation
+                )
+                @test shuffle_product(a, b; orientation=orientation) == direct
+            end
+        end
+
+        # The empty index word is the unit, not the zero expression.
+        unit = one(Index)
+        @test shuffle_product(unit, i12; orientation=:left) == i12
+        @test shuffle_product(i12, unit; orientation=:right) == i12
+        @test MzvHoffmanAlgebra.monomial_sh_i(Int[], [1, 2]) == i12
+        @test MzvHoffmanAlgebra.monomial_sh_i([1, 2], Int[]; orientation=:right) == i12
+
+        @test_throws ArgumentError shuffle_product(i12, i1; orientation=:invalid)
+
+        # Orientation must also be preserved by square and power helpers.
+        mixed = Index(1) + Index(1, 2) + Index(3)
+        @test MzvHoffmanAlgebra.shuffle_square(mixed; orientation=:right) ==
+              shuffle_product(mixed, mixed; orientation=:right)
+        expected_cube = shuffle_product(
+            shuffle_product(mixed, mixed; orientation=:right),
+            mixed;
+            orientation=:right
+        )
+        @test shuffle_pow(mixed, 3; orientation=:right) == expected_cube
+    end
+
+    @testset "Product orientation and power edge cases" begin
+        # Index stuffle is convention-independent, while its Hoffman representation
+        # must respect the selected z_k convention.
+        a = Index(1, 2)
+        b = Index(2, 1)
+
+        for orientation in (:left, :right)
+            ha = Hoffman(a; orientation=orientation)
+            hb = Hoffman(b; orientation=orientation)
+
+            expected_stuffle = Index(
+                stuffle_product(ha, hb; orientation=orientation);
+                orientation=orientation
+            )
+            expected_star = Index(
+                star_stuffle_product(ha, hb; orientation=orientation);
+                orientation=orientation
+            )
+
+            @test stuffle_product(a, b) == expected_stuffle
+            @test star_stuffle_product(a, b) == expected_star
+        end
+
+        # Index shuffle squaring uses symmetry for both conventions.
+        mixed = Index(1) + Index(1, 2) + Index(2, 1) + 2 * Index(3)
+        for orientation in (:left, :right)
+            @test MzvHoffmanAlgebra.shuffle_square(mixed; orientation=orientation) ==
+                  shuffle_product(mixed, mixed; orientation=orientation)
+        end
+
+        # Every product-power path must reject negative exponents, including
+        # the iterative path chosen for sparse inputs.
+        h = Hoffman(y)
+        i = Index(2)
+        @test_throws DomainError shuffle_pow(h, -1)
+        @test_throws DomainError stuffle_pow(h, -1)
+        @test_throws DomainError star_stuffle_pow(h, -1)
+        @test_throws DomainError shuffle_pow(i, -1)
+        @test_throws DomainError stuffle_pow(i, -1)
+        @test_throws DomainError star_stuffle_pow(i, -1)
     end
 
     @testset "10. Power Functions (power_by_squaring)" begin
@@ -512,9 +600,9 @@ end
         gen_index(n) = rand_index(n, 1:3, 1:4) # Avoid empty words for strict conversion tests
 
         @testset "Squaring Optimization Consistency" begin
-            println("\nTesting squaring optimizations...")
+            #println("\nTesting squaring optimizations...")
             for cnt in 1:10
-                print("\r$cnt")
+                #print("\r$cnt")
 
                 h = gen_hoffman(5)
                 i = gen_index(5)
@@ -541,10 +629,10 @@ end
         end
 
         @testset "Power Function Consistency" begin
-            println("\nTesting power function consistency...")
+            #println("\nTesting power function consistency...")
             # Test small powers to cover _iter_pow and _bin_pow logic boundaries
             for n in 0:3
-                print("\r$n")
+                #print("\r$n")
                 h = gen_hoffman(3)
                 i = gen_index(3)
                 
@@ -555,10 +643,10 @@ end
                 @test shuffle_pow(h, n) == h_sh_n
                 @test stuffle_pow(i, n) == i_st_n
             end
-            println("\n")
+            #println("\n")
             # Test special powers vs Generic powers
             for n in 0:5
-                print("\r$n")
+                #print("\r$n")
                 # sh_y_pow(n) == y^{shuffle n}
                 y_h = Hoffman(y)
                 @test sh_y_pow(n) == shuffle_pow(y_h, n)

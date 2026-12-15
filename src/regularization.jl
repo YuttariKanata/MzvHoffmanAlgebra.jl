@@ -275,8 +275,7 @@ function rho(ri::Poly{Index}; orientation::Symbol=:left)::Poly{Hoffman}
                 z_n = Hoffman(IndexWord(n), orientation=orientation)
                 term_val = shuffle_product(term_val, z_n)
             end
-            current = get(rh.terms, rhodeg, zero(Hoffman))
-            rh.terms[rhodeg] = current + term_val * ratcoeff
+            _add!(rh.terms, rhodeg, term_val * ratcoeff)
         end
     end
     return rh

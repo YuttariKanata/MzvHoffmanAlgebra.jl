@@ -39,7 +39,11 @@ end
 
 Optimized shuffle product for Index using monomial_sh_i.
 """
-function shuffle_product(a::Index, b::Index; kw...)::Index
+function shuffle_product(a::Index, b::Index; orientation::Symbol=:left)::Index
+    if orientation !== :left && orientation !== :right
+        throw(ArgumentError("orientation must be :left or :right"))
+    end
+
     # Dispatch to fast implementation
     new_terms = Dict{IndexWord, Rational{BigInt}}()
     
@@ -48,7 +52,7 @@ function shuffle_product(a::Index, b::Index; kw...)::Index
         for (wb, cb) in b.terms
             vb = collect(wb)
             coeff = ca * cb
-            for (w_res, c_res) in monomial_sh_i(va, vb)
+            for (w_res, c_res) in monomial_sh_i(va, vb; orientation=orientation)
                 _add!(new_terms, w_res, coeff * c_res)
             end
         end
@@ -170,8 +174,38 @@ function shuffle_square(a::Hoffman)::Hoffman
     return Hoffman(new_terms)
 end
 
-function shuffle_square(a::Index; kw...)::Index
-    return shuffle_product(a,a)
+function shuffle_square(a::Index; orientation::Symbol=:left)::Index
+    if orientation !== :left && orientation !== :right
+        throw(ArgumentError("orientation must be :left or :right"))
+    end
+
+    new_terms = Dict{IndexWord, Rational{BigInt}}()
+    terms = collect(a.terms)
+    n = length(terms)
+
+    for i in 1:n
+        wi, ci = terms[i]
+        vi = collect(wi)
+
+        # Diagonal contribution: cᵢ² · (wᵢ ш wᵢ).
+        for (w, coeff) in monomial_sh_i(vi, vi; orientation=orientation)
+            _add!(new_terms, w, ci^2 * coeff)
+        end
+
+        # The shuffle product is commutative, so each off-diagonal pair
+        # contributes twice and only needs to be computed once.
+        for j in i+1:n
+            wj, cj = terms[j]
+            vj = collect(wj)
+            cross_coeff = 2 * ci * cj
+
+            for (w, coeff) in monomial_sh_i(vi, vj; orientation=orientation)
+                _add!(new_terms, w, cross_coeff * coeff)
+            end
+        end
+    end
+
+    return Index(new_terms)
 end
 
 function stuffle_square(a::Index)::Index
@@ -287,7 +321,8 @@ end
 
 # Iterative power (naive) - faster for sparse bases
 function _iter_pow(a, n::Integer, op)
-    if n == 0 return one(typeof(a)) end
+    n < 0 && throw(DomainError(n, "Negative power not supported"))
+    n == 0 && return one(typeof(a))
     res = a
     for _ in 2:n
         res = op(res, a)
@@ -309,12 +344,18 @@ function shuffle_pow(a::Hoffman, n::Integer; kw...)
     _bin_pow(a, n, shuffle_product, shuffle_square)
 end
 
-function shuffle_pow(a::Index, n::Integer; kw...)
+function shuffle_pow(a::Index, n::Integer; orientation::Symbol=:left)
+    if orientation !== :left && orientation !== :right
+        throw(ArgumentError("orientation must be :left or :right"))
+    end
+
+    op = (x, y) -> shuffle_product(x, y; orientation=orientation)
+    sq_op = x -> shuffle_square(x; orientation=orientation)
 
     if length(a) <= 2
-        return _iter_pow(a, n, shuffle_product)
+        return _iter_pow(a, n, op)
     end
-    _bin_pow(a, n, shuffle_product, shuffle_square)
+    _bin_pow(a, n, op, sq_op)
 end
 
 # Stuffle power (similar logic)
