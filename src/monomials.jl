@@ -133,12 +133,11 @@ end
 # Type alias for the dictionary used in Index
 const TermDict = Dict{IndexWord, Rational{BigInt}}
 """
-    monomial_sh_i(aI::Vector{Int}, bI::Vector{Int}) -> Index
+    _monomial_sh_i_left(aI::Vector{Int}, bI::Vector{Int}) -> Index
 
-Computes the shuffle product of two index words (given as vectors of integers) using a block-based dynamic programming approach.
-This method is significantly faster and more memory-efficient than the standard recursive definition for Index words.
+Computes the index shuffle for the left convention by block-based dynamic programming.
 """
-function monomial_sh_i(aI::Vector{Int}, bI::Vector{Int})::Index
+function _monomial_sh_i_left(aI::Vector{Int}, bI::Vector{Int})::Index
     
     # 1. Initialize state vectors with prefixes
     # Instead of Vector{Index}, we use Vector{TermDict} to avoid immutable struct overhead
@@ -266,4 +265,35 @@ function monomial_sh_i(aI::Vector{Int}, bI::Vector{Int})::Index
     end
 
     return Index(ai[end])
+end
+
+"""
+    monomial_sh_i(aI::Vector{Int}, bI::Vector{Int}; orientation=:left) -> Index
+
+Computes the index shuffle in the selected Hoffman convention. The right convention
+is obtained from the left convention by reversing both input indices and every
+output index, since word reversal is an automorphism of the shuffle algebra.
+"""
+function monomial_sh_i(
+    aI::Vector{Int},
+    bI::Vector{Int};
+    orientation::Symbol=:left
+)::Index
+    if orientation !== :left && orientation !== :right
+        throw(ArgumentError("orientation must be :left or :right"))
+    end
+
+    # The empty index is the shuffle unit in either convention.
+    isempty(aI) && return Index(bI)
+    isempty(bI) && return Index(aI)
+
+    orientation === :left && return _monomial_sh_i_left(aI, bI)
+
+    left_result = _monomial_sh_i_left(reverse(aI), reverse(bI))
+    terms = TermDict()
+    for (w, coeff) in left_result.terms
+        reversed_word = IndexWord(ntuple(i -> w.t[end - i + 1], length(w.t)))
+        _add!(terms, reversed_word, coeff)
+    end
+    return Index(terms)
 end

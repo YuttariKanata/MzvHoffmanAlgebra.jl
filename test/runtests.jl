@@ -439,13 +439,57 @@ end
     end
 
     @testset "Optimized Index Shuffle" begin
-        # Check if orientation is accepted (even if ignored by logic, it shouldn't error)
         i1 = Index(1)
         i2 = Index(2)
-        # (1) ш (2) = 2*(1,2) + (2,1)
-        expected = Index( shuffle_product(Hoffman(i1), Hoffman(i2)) )
-        @test shuffle_product(i1, i2, orientation=:left) == expected
-        @test shuffle_product(i1, i2, orientation=:right) == expected
+        i12 = Index(1, 2)
+
+        # The two Hoffman conventions agree on depth-one inputs.
+        expected_depth_one = Index(shuffle_product(Hoffman(i1), Hoffman(i2)))
+        @test shuffle_product(i1, i2; orientation=:left) == expected_depth_one
+        @test shuffle_product(i1, i2; orientation=:right) == expected_depth_one
+
+        # For multi-index inputs, the two conventions are genuinely different.
+        expected_left = 3 * Index(1, 1, 2) + Index(1, 2, 1)
+        expected_right = 2 * Index(1, 1, 2) + 2 * Index(1, 2, 1)
+        @test shuffle_product(i12, i1; orientation=:left) == expected_left
+        @test shuffle_product(i12, i1; orientation=:right) == expected_right
+
+        # Differential checks against the direct Hoffman-word shuffle.
+        sample_indices = [
+            Index(1), Index(2), Index(1, 2), Index(2, 1), Index(1, 1, 2)
+        ]
+        for orientation in (:left, :right)
+            for a in sample_indices, b in sample_indices
+                direct = Index(
+                    shuffle_product(
+                        Hoffman(a; orientation=orientation),
+                        Hoffman(b; orientation=orientation)
+                    );
+                    orientation=orientation
+                )
+                @test shuffle_product(a, b; orientation=orientation) == direct
+            end
+        end
+
+        # The empty index word is the unit, not the zero expression.
+        unit = one(Index)
+        @test shuffle_product(unit, i12; orientation=:left) == i12
+        @test shuffle_product(i12, unit; orientation=:right) == i12
+        @test MzvHoffmanAlgebra.monomial_sh_i(Int[], [1, 2]) == i12
+        @test MzvHoffmanAlgebra.monomial_sh_i([1, 2], Int[]; orientation=:right) == i12
+
+        @test_throws ArgumentError shuffle_product(i12, i1; orientation=:invalid)
+
+        # Orientation must also be preserved by square and power helpers.
+        mixed = Index(1) + Index(1, 2) + Index(3)
+        @test shuffle_square(mixed; orientation=:right) ==
+              shuffle_product(mixed, mixed; orientation=:right)
+        expected_cube = shuffle_product(
+            shuffle_product(mixed, mixed; orientation=:right),
+            mixed;
+            orientation=:right
+        )
+        @test shuffle_pow(mixed, 3; orientation=:right) == expected_cube
     end
 
     @testset "10. Power Functions (power_by_squaring)" begin
