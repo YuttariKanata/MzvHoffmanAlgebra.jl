@@ -493,6 +493,48 @@ end
         @test shuffle_pow(mixed, 3; orientation=:right) == expected_cube
     end
 
+    @testset "Product orientation and power edge cases" begin
+        # Index stuffle is convention-independent, while its Hoffman representation
+        # must respect the selected z_k convention.
+        a = Index(1, 2)
+        b = Index(2, 1)
+
+        for orientation in (:left, :right)
+            ha = Hoffman(a; orientation=orientation)
+            hb = Hoffman(b; orientation=orientation)
+
+            expected_stuffle = Index(
+                stuffle_product(ha, hb; orientation=orientation);
+                orientation=orientation
+            )
+            expected_star = Index(
+                star_stuffle_product(ha, hb; orientation=orientation);
+                orientation=orientation
+            )
+
+            @test stuffle_product(a, b) == expected_stuffle
+            @test star_stuffle_product(a, b) == expected_star
+        end
+
+        # Index shuffle squaring uses symmetry for both conventions.
+        mixed = Index(1) + Index(1, 2) + Index(2, 1) + 2 * Index(3)
+        for orientation in (:left, :right)
+            @test MzvHoffmanAlgebra.shuffle_square(mixed; orientation=orientation) ==
+                  shuffle_product(mixed, mixed; orientation=orientation)
+        end
+
+        # Every product-power path must reject negative exponents, including
+        # the iterative path chosen for sparse inputs.
+        h = Hoffman(y)
+        i = Index(2)
+        @test_throws DomainError shuffle_pow(h, -1)
+        @test_throws DomainError stuffle_pow(h, -1)
+        @test_throws DomainError star_stuffle_pow(h, -1)
+        @test_throws DomainError shuffle_pow(i, -1)
+        @test_throws DomainError stuffle_pow(i, -1)
+        @test_throws DomainError star_stuffle_pow(i, -1)
+    end
+
     @testset "10. Power Functions (power_by_squaring)" begin
         # Hoffman power
         h = x + y
