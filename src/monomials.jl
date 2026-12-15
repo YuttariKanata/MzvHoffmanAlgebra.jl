@@ -130,10 +130,10 @@ function monomial_st(a::Vector{Int},b::Vector{Int})::Vector{Vector{Int}}
     return h1[end]
 end
 
-# Type alias for the dictionary used in Index
+# Integer-coefficient accumulator used by the Index shuffle DP
 const ShuffleCoeffDict = Dict{IndexWord, BigInt}
 """
-    _monomial_sh_i_left(aI::Vector{Int}, bI::Vector{Int}) -> Index
+    _monomial_sh_i_left(aI::Vector{Int}, bI::Vector{Int}) -> Dict{IndexWord, BigInt}
 
 Computes the index shuffle for the left convention by block-based dynamic programming.
 """
