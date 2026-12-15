@@ -36,7 +36,9 @@
             @test p_shuffle == Poly{Hoffman}(1//2 * T^2)
 
             # The basic normalization theorem: Z^shuffle = rho o Z^stuffle.
-            @test rho(p_stuffle; orientation=orientation) == p_shuffle
+            rho_result = rho(p_stuffle; orientation=orientation)
+            @test rho_result == p_shuffle
+            @test all(!iszero(c) for c in values(rho_result.terms))
         end
     end
 
