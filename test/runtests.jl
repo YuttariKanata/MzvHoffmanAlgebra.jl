@@ -2,6 +2,7 @@ using Test
 using MzvHoffmanAlgebra
 
 include("test_datas.jl")
+include("test_lecture_notes.jl")
 
 # ==========================================
 # Random Generators (from test_heavy.jl)
