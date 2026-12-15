@@ -599,9 +599,9 @@ end
         gen_index(n) = rand_index(n, 1:3, 1:4) # Avoid empty words for strict conversion tests
 
         @testset "Squaring Optimization Consistency" begin
-            println("\nTesting squaring optimizations...")
+            #println("\nTesting squaring optimizations...")
             for cnt in 1:10
-                print("\r$cnt")
+                #print("\r$cnt")
 
                 h = gen_hoffman(5)
                 i = gen_index(5)
@@ -628,10 +628,10 @@ end
         end
 
         @testset "Power Function Consistency" begin
-            println("\nTesting power function consistency...")
+            #println("\nTesting power function consistency...")
             # Test small powers to cover _iter_pow and _bin_pow logic boundaries
             for n in 0:3
-                print("\r$n")
+                #print("\r$n")
                 h = gen_hoffman(3)
                 i = gen_index(3)
                 
@@ -642,10 +642,10 @@ end
                 @test shuffle_pow(h, n) == h_sh_n
                 @test stuffle_pow(i, n) == i_st_n
             end
-            println("\n")
+            #println("\n")
             # Test special powers vs Generic powers
             for n in 0:5
-                print("\r$n")
+                #print("\r$n")
                 # sh_y_pow(n) == y^{shuffle n}
                 y_h = Hoffman(y)
                 @test sh_y_pow(n) == shuffle_pow(y_h, n)
