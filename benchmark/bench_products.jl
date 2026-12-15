@@ -4,7 +4,7 @@ using Printf
 using Statistics
 
 function _bench_product(label, f; samples::Int=25)
-    trial = @benchmark $f() samples=$samples evals=1
+    trial = @benchmark $f() samples=samples evals=1
     estimate = median(trial)
     @printf(
         "%-30s %9.3f ms  %8.2f MiB  %8d allocs\n",
