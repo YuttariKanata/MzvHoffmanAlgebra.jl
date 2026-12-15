@@ -4,8 +4,7 @@ using Printf
 using Statistics
 
 function _bench_product(label, f)
-    # Let BenchmarkTools tune the number of evaluations and collect its default
-    # sample count. evals=1 is not needed here because all tested operations are pure.
+    # BenchmarkTools tunes the number of evaluations per sample automatically.
     trial = @benchmark $f()
     estimate = median(trial)
     @printf(
