@@ -1,3 +1,24 @@
+
+function lecture_note_compositions(weight::Int)
+    weight >= 1 || return [Int[]]
+    result = Vector{Vector{Int}}()
+    for mask in 0:((1 << (weight - 1)) - 1)
+        parts = Int[]
+        current = 1
+        for bit in 0:(weight - 2)
+            if (mask & (1 << bit)) != 0
+                push!(parts, current)
+                current = 1
+            else
+                current += 1
+            end
+        end
+        push!(parts, current)
+        push!(result, parts)
+    end
+    return result
+end
+
 @testset "Lecture-notes reference identities" begin
     mod = MzvHoffmanAlgebra
 
@@ -74,6 +95,54 @@
         # By definition, the two generator images of partial_n are negatives.
         for n in 1:3
             @test dell(Hoffman(x), n) == -dell(Hoffman(y), n)
+        end
+    end
+
+    @testset "Exhaustive small-weight product cross-checks" begin
+        words = reduce(vcat, [lecture_note_compositions(w) for w in 1:4])
+
+        for orientation in (:left, :right)
+            for va in words, vb in words
+                a = Index(va)
+                b = Index(vb)
+                ha = Hoffman(a; orientation=orientation)
+                hb = Hoffman(b; orientation=orientation)
+                total_weight = sum(va) + sum(vb)
+
+                # Conversion must preserve each index word in either convention.
+                @test Index(Hoffman(a; orientation=orientation); orientation=orientation) == a
+
+                # The specialized Index shuffle must agree with direct word shuffling.
+                sh = shuffle_product(a, b; orientation=orientation)
+                sh_reference = Index(
+                    shuffle_product(ha, hb);
+                    orientation=orientation
+                )
+                @test sh == sh_reference
+                @test sh == shuffle_product(b, a; orientation=orientation)
+
+                # Stuffle and star-stuffle are compared through both Hoffman conventions.
+                st = stuffle_product(a, b)
+                st_reference = Index(
+                    stuffle_product(ha, hb; orientation=orientation);
+                    orientation=orientation
+                )
+                @test st == st_reference
+                @test st == stuffle_product(b, a)
+
+                st_star = star_stuffle_product(a, b)
+                st_star_reference = Index(
+                    star_stuffle_product(ha, hb; orientation=orientation);
+                    orientation=orientation
+                )
+                @test st_star == st_star_reference
+                @test st_star == star_stuffle_product(b, a)
+
+                # All three products preserve total weight.
+                @test all(sum(w.t) == total_weight for w in keys(sh.terms))
+                @test all(sum(w.t) == total_weight for w in keys(st.terms))
+                @test all(sum(w.t) == total_weight for w in keys(st_star.terms))
+            end
         end
     end
 

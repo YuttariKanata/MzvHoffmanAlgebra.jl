@@ -95,12 +95,12 @@
 
 一方、棚卸し時点で弱かった点は次の通り。
 
-1. `hoffman_relation`、`ohno_relation`、`solve_mzv_basis` など `calc.jl` の関係式生成を直接検証するテストがない。
+1. `hoffman_relation` と `ohno_relation` の小さい厳密例は追加済み。`solve_mzv_basis` など `calc.jl` の行列化・基底計算は依然として直接検証するテストが不足している。
 2. 正規化の大きな固定データは主に `:left` に偏っている。左右変換を通した同値性のテストが必要。
 3. `star_stuffle_product` と `starword_to_word` の積構造の整合性を独立に検証するデータが少ない。
 4. 第2章・第3章・第4章 4.3 に対応する機能そのものがないため、これらはテスト追加だけでは埋まらない。
 
-この PR では、双対・Hoffman/Ohno 関係式・`rho` と二つの正規化・star-stuffle と star-word 展開・導分の Leibniz 則・Zagier 次元漸化式の参照テストを追加する。
+この PR では、双対・Hoffman/Ohno 関係式・`rho` と二つの正規化・star-stuffle と star-word 展開・導分の Leibniz 則・Zagier 次元漸化式の参照テストを追加した。また重さ4以下の全正整数 composition の組を対象に、左右両 convention の shuffle/stuffle/star-stuffle の Hoffman 経由差分テスト、可換性、重さ保存を追加した。
 
 ## 推奨ロードマップ
 

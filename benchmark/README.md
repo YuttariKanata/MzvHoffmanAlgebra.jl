@@ -6,11 +6,12 @@ From the repository root, in a Julia environment where the package and Benchmark
 
 ```julia
 include("benchmark/bench_products.jl")
-results = benchmark_products(; samples=25)
+results = benchmark_products()
 ```
 
-The benchmark performs an exact equality check before timing the symmetric
-Index shuffle-square implementation against the generic `shuffle_product(a, a)`
-path. It also reports median time, allocated memory, and allocation count for the main Index products.
+The script checks exact equality before timing the symmetric Index shuffle-square implementation against the generic `shuffle_product(a, a)` path.
+It also reports median time, allocated memory, and allocation count for the main Index products.
 
-Use the same Julia version, machine, and environment when comparing revisions.
+`@benchmark` uses BenchmarkTools' default adaptive setup: it automatically tunes evaluations per sample and collects samples up to its configured sample/time budget. The defaults are 10,000 samples and a 5-second budget per expression; see the [BenchmarkTools manual](https://juliaci.github.io/BenchmarkTools.jl/stable/manual/).
+
+Use the same Julia version, machine, and environment when comparing revisions. Avoid interpreting a single short run as a definitive speedup.
