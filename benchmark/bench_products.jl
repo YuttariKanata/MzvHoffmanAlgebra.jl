@@ -8,7 +8,7 @@ function _bench_product(label, f)
     trial = @benchmark $f()
     estimate = median(trial)
     @printf(
-        "%-30s %9.3f ms  %8.2f MiB  %8d allocs\\n",
+        "%-30s %9.3f ms  %8.2f MiB  %8d allocs\n",
         label,
         estimate.time / 1e6,
         estimate.memory / 1024^2,
