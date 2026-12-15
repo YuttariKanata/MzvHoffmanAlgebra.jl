@@ -131,18 +131,18 @@ function monomial_st(a::Vector{Int},b::Vector{Int})::Vector{Vector{Int}}
 end
 
 # Type alias for the dictionary used in Index
-const TermDict = Dict{IndexWord, Rational{BigInt}}
+const ShuffleCoeffDict = Dict{IndexWord, BigInt}
 """
     _monomial_sh_i_left(aI::Vector{Int}, bI::Vector{Int}) -> Index
 
 Computes the index shuffle for the left convention by block-based dynamic programming.
 """
-function _monomial_sh_i_left(aI::Vector{Int}, bI::Vector{Int})::Index
+function _monomial_sh_i_left(aI::Vector{Int}, bI::Vector{Int})::ShuffleCoeffDict
     
     # 1. Initialize state vectors with prefixes
-    # Instead of Vector{Index}, we use Vector{TermDict} to avoid immutable struct overhead
+    # Instead of Vector{Index}, we use Vector{ShuffleCoeffDict} to avoid immutable struct overhead
     total_len_a = sum(aI)
-    ai = Vector{TermDict}(undef, total_len_a)
+    ai = Vector{ShuffleCoeffDict}(undef, total_len_a)
     
     idx = 1
     current_prefix = Int[]
@@ -151,8 +151,8 @@ function _monomial_sh_i_left(aI::Vector{Int}, bI::Vector{Int})::Index
             # Create prefix: (current_prefix..., k)
             # We can optimize this by pushing to a buffer, but for initialization it's fine
             term = [current_prefix; k]
-            d = TermDict()
-            d[IndexWord(term)] = one(Rational{BigInt})
+            d = ShuffleCoeffDict()
+            d[IndexWord(term)] = BigInt(1)
             ai[idx] = d
             idx += 1
         end
@@ -160,15 +160,15 @@ function _monomial_sh_i_left(aI::Vector{Int}, bI::Vector{Int})::Index
     end
 
     total_len_b = sum(bI)
-    bi = Vector{TermDict}(undef, total_len_b)
+    bi = Vector{ShuffleCoeffDict}(undef, total_len_b)
     
     idx = 1
     current_prefix = Int[]
     for len in bI
         for k in 1:len
             term = [current_prefix; k]
-            d = TermDict()
-            d[IndexWord(term)] = one(Rational{BigInt})
+            d = ShuffleCoeffDict()
+            d[IndexWord(term)] = BigInt(1)
             bi[idx] = d
             idx += 1
         end
@@ -180,13 +180,13 @@ function _monomial_sh_i_left(aI::Vector{Int}, bI::Vector{Int})::Index
     idxb = 0
     
     # Helper to add terms with digit appending
-    function _append_and_add!(dest::TermDict, src::TermDict, digit::Int, scale::BigInt)
+    function _append_and_add!(dest::ShuffleCoeffDict, src::ShuffleCoeffDict, digit::Int, scale::BigInt)
         iszero(scale) && return
         for (w, c) in src
             new_t = (w.t..., digit)
             new_w = IndexWord(new_t)
             # Optimized dictionary update
-            new_val = get(dest, new_w, zero(Rational{BigInt})) + c * scale
+            new_val = get(dest, new_w, BigInt(0)) + c * scale
             if !iszero(new_val)
                 dest[new_w] = new_val
             else
@@ -214,8 +214,8 @@ function _monomial_sh_i_left(aI::Vector{Int}, bI::Vector{Int})::Index
             range_b = (idxb+1):(idxb+len_b)
             
             # Create new dictionaries for the next state to avoid mutation issues during read
-            next_ai_segment = [TermDict() for _ in 1:len_a]
-            next_bi_segment = [TermDict() for _ in 1:len_b]
+            next_ai_segment = [ShuffleCoeffDict() for _ in 1:len_a]
+            next_bi_segment = [ShuffleCoeffDict() for _ in 1:len_b]
             
             # Calculate next states
             # Update A segment
@@ -264,16 +264,27 @@ function _monomial_sh_i_left(aI::Vector{Int}, bI::Vector{Int})::Index
         idxb = 0
     end
 
-    return Index(ai[end])
+    return ai[end]
 end
+
 
 """
     monomial_sh_i(aI::Vector{Int}, bI::Vector{Int}; orientation=:left) -> Index
 
-Computes the index shuffle in the selected Hoffman convention. The right convention
-is obtained from the left convention by reversing both input indices and every
-output index, since word reversal is an automorphism of the shuffle algebra.
+Computes the index shuffle in the selected Hoffman convention. Coefficients
+remain integers throughout the dynamic program and are converted to rational
+coefficients only at the public Index boundary. The right convention is obtained
+by reversing both inputs and every output index.
 """
+function _integer_shuffle_terms_to_index(terms::ShuffleCoeffDict)::Index
+    result = Dict{IndexWord, Rational{BigInt}}()
+    sizehint!(result, length(terms))
+    for (word, coeff) in terms
+        result[word] = coeff // BigInt(1)
+    end
+    return Index(result)
+end
+
 function monomial_sh_i(
     aI::Vector{Int},
     bI::Vector{Int};
@@ -287,13 +298,14 @@ function monomial_sh_i(
     isempty(aI) && return Index(bI)
     isempty(bI) && return Index(aI)
 
-    orientation === :left && return _monomial_sh_i_left(aI, bI)
+    orientation === :left &&
+        return _integer_shuffle_terms_to_index(_monomial_sh_i_left(aI, bI))
 
-    left_result = _monomial_sh_i_left(reverse(aI), reverse(bI))
-    terms = TermDict()
-    for (w, coeff) in left_result.terms
-        reversed_word = IndexWord(ntuple(i -> w.t[end - i + 1], length(w.t)))
-        _add!(terms, reversed_word, coeff)
+    left_terms = _monomial_sh_i_left(reverse(aI), reverse(bI))
+    terms = ShuffleCoeffDict()
+    for (word, coeff) in left_terms
+        reversed_word = IndexWord(ntuple(i -> word.t[end - i + 1], length(word.t)))
+        terms[reversed_word] = coeff
     end
-    return Index(terms)
+    return _integer_shuffle_terms_to_index(terms)
 end
