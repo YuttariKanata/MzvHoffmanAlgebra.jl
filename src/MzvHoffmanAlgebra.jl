@@ -1,3 +1,13 @@
+#[ MzvHoffmanAlgebra.jl ]#
+
+# This file defines the main module and public API of the package.
+
+"""
+###################################################################################################
+                                      MzvHoffmanAlgebra
+###################################################################################################
+"""
+
 module MzvHoffmanAlgebra
 
 using REPL

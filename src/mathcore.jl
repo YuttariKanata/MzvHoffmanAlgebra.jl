@@ -1,8 +1,12 @@
 #[ mathcore.jl ]#
 
-# This file defines the fundamental functions for numerical computation.
+# This file defines combinatorial and mathematical helper functions.
 
-
+"""
+###################################################################################################
+                                      Mathematical Core
+###################################################################################################
+"""
 
 function multinomial(v::Vector{Int})::BigInt
     num = factorial(BigInt(sum(v)))

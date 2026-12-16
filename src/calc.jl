@@ -1,9 +1,12 @@
 #[ calc.jl ]#
 
-# This file implements algorithms for simplifying linear relations of Index objects.
-# In particular, it provides elimination procedures that rewrite higher-depth monomial indices
-# as linear combinations of lower-depth ones at fixed weight.
+# This file implements fixed-weight algorithms for MZV relation calculations.
 
+"""
+###################################################################################################
+                                      Relation Calculations
+###################################################################################################
+"""
 
 #=
 export 
