@@ -54,7 +54,7 @@
     @testset "Principal parts at s = 0" begin
         # For zeta(1+s), both normalizations give T.
         pole1 = mzv_pole_expansion(Index(1); orientation=:right)
-        @test pole1.gamma_weighted[1] == one(Hoffman)
+        @test pole1.gamma_weighted[1] == one(Index)
         @test pole1.zeta_laurent[1][0] == one(Hoffman)
         @test pole1.zeta_laurent[0][1] == one(Hoffman)
 
@@ -66,13 +66,25 @@
         @test pole11.zeta_laurent[1][1] == one(Hoffman)
         @test pole11.zeta_laurent[0][2] == one(Hoffman) // 2
         @test pole11.zeta_laurent[0][0] ==
-              -(Hoffman(Index(2); orientation=:right) // 2)
+              -(Index(2) // 2)
 
         # Reversing the index and changing convention represents the same word.
         pole_right = mzv_pole_expansion(Index(1, 2); orientation=:right)
         pole_left = mzv_pole_expansion(Index(2, 1); orientation=:left)
-        @test pole_right.gamma_weighted == pole_left.gamma_weighted
-        @test pole_right.zeta_laurent == pole_left.zeta_laurent
+        reverse_index(i::Index) = Index(Dict(
+            IndexWord(reverse(w.t)) => c for (w, c) in i.terms
+        ))
+        @test pole_right.orientation === :right
+        @test pole_left.orientation === :left
+        @test all(
+            reverse_index(value) == pole_left.gamma_weighted[degree]
+            for (degree, value) in pole_right.gamma_weighted
+        )
+        @test all(
+            reverse_index(value) == pole_left.zeta_laurent[degree][gamma_degree]
+            for (degree, coefficients) in pole_right.zeta_laurent
+            for (gamma_degree, value) in coefficients
+        )
 
         @test_throws DomainError mzv_pole_expansion([0, 1])
         @test_throws ArgumentError mzv_pole_expansion(Index(1) + Index(2))
