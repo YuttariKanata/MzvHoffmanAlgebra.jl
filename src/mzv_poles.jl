@@ -4,10 +4,10 @@
     MZVPoleExpansion
 
 Exact algebraic data for the principal part at s = 0 of a one-variable
-multiple zeta function. With orientation=:right the shifted component is
-the first one, ζ(k; s) = ζ(k₁+s,k₂,...,kᵣ). With orientation=:left the
-reversed convention is used, so the last component is shifted,
-ζ(k; s) = ζ(k₁,...,kᵣ₋₁,kᵣ+s).
+multiple zeta function. With orientation=:right the input tuple is in the
+standard order and ζ(k; s) = ζ(k₁+s,k₂,...,kᵣ). With orientation=:left
+the input tuple is reversed relative to standard MZV order, so
+ζ(k; s) = ζ(kᵣ+s,kᵣ₋₁,...,k₁).
 
 - index and orientation: the input index and its encoding convention.
 - gamma_weighted[j]: the Index coefficient cⱼ in
