@@ -42,6 +42,18 @@
         @test sum_formula_relation(4, 2; orientation=:left) ==
               Index(1, 3) + Index(2, 2) - Index(4)
 
+        # Proposition 1.4.25: the regularized stuffle product is the
+        # difference between the two adjacent depth sums, up to sign.
+        for orientation in (:left, :right), (weight, depth) in ((3, 1), (4, 1), (4, 2))
+            derivation = sum_formula_derivation(weight, depth; orientation=orientation)
+            @test iszero(derivation.identity)
+            @test derivation.regularized ==
+                  (-1)^depth * derivation.depth_difference
+        end
+        @test sum_formula_derivation(3, 1; orientation=:right).regularized ==
+              Index(3) - Index(2, 1)
+        @test_throws ArgumentError sum_formula_derivation(3, 2)
+
         relations = sum_formula_relations(4; orientation=:right)
         @test length(relations) == 3
         @test iszero(relations[1])
