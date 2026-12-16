@@ -34,7 +34,7 @@
 | 1.4.5（p.35） | ガンマ関数概説 | 一部実装 | ガンマ関数そのものの解析的実装はない。`rho_t`/`rho` がガンマ関数の母関数から得られる正規化変換を形式的に計算する。 |
 | 1.4.6（p.45） | 正規化の基本定理 | 一部実装 | `rho` と両正規化多項式があり、基本定理を計算で照合できる土台はある。任意入力に対する恒等式のテストは不足。 |
 | 1.4.7（p.49） | 正規化された複シャッフル関係式 | 実装済み（生成器） | `regularized_double_shuffle_relation` が任意の `w1 ∈ H¹` と許容的な `w0 ∈ H⁰` から shuffle/stuffle 両方の正規化多項式を生成する。`regularized_double_shuffle_relations` は重さを指定した生成族を返す。係数は形式的 `Index` 関係式であり、線形独立化や数値評価はしない。 |
-| 1.4.8（p.52） | 和公式の導出 | 実装済み（形式関係式） | `sum_formula_relation(weight, depth)` が固定重さ・深さの和公式を `Index` 関係式として返し、`sum_formula_relations(weight)` が全深さを生成する。一般の MZV 評価や証明過程の自動検証はしない。 |
+| 1.4.8（p.52） | 和公式の導出 | 実装済み（形式関係式） | `sum_formula_relation(weight, depth)` が固定重さ・深さの和公式を `Index` 関係式として返し、`sum_formula_relations(weight)` が全深さを生成する。`sum_formula_derivation(weight, depth)` は命題 1.4.25 の ( (-1)^m\operatorname{reg}_{\shuffle}(y^m*x^{k-m-1}y)=S(k,m+1)-S(k,m) ) を形式計算し、両辺の差を検査する。 |
 | 1.4.9（p.53） | 多重ゼータ関数の極 | 実装済み（主要部係数） | `mzv_pole_expansion` が shuffle/stuffle 正規化多項式から、`Γ(1+s)ζ(k;s)` の主要部係数と `ζ(k;s)` の Laurent 係数を厳密計算する。Euler 定数は形式変数として保持する。複素解析接続そのものや数値評価は行わない。 |
 | 1.5（p.54） | 導分関係式と一般複シャッフル関係式 | 一部実装 | `Hoffman_derivation`、`dell` と一般複シャッフル生成器を実装。導分関係式の高水準生成・独立性判定・全関係式の基底化は未実装。 |
 | 1.5.1（p.54） | 導分関係式 | 一部実装 | `Hoffman_derivation`、`dell` が形式的導分を計算する。導分関係式から数値 MZV の関係式を自動的に証明・検証する機能はない。 |
