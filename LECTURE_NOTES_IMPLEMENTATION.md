@@ -84,7 +84,9 @@
 | `src/regularization.jl` | shuffle/stuffle 正規化、`rho_t`、`rho` | 1.4.1–1.4.7 と 1.4.9 の中心。 |
 | `src/duals.jl` | dual、Hoffman dual、Landen dual、star-word 展開 | 1.3、4.2、4.1 の一部。 |
 | `src/derivations.jl` | `Hoffman_derivation`、`dell` | 1.5.1、1.5.3 の基盤。 |
-| `src/calc.jl` | `hoffman_relation`、`ohno_relation`、関係式生成、行列化、Bareiss 消去 | 1.3、1.5.3 の一部。ファイル内で開発中と明記され、公開 API・テストとも未整備。 |\n| `src/relations.jl` | 一般複シャッフルと和公式の生成 | 1.4.7–1.4.8 の形式的関係式を生成。 |\n| `src/mzv_poles.jl` | 一変数多重ゼータ関数の主要部 | 1.4.9 の主要部係数を `Index` 形式で厳密計算。 |
+| `src/calc.jl` | `hoffman_relation`、`ohno_relation`、関係式生成、行列化、Bareiss 消去 | 1.3、1.5.3 の一部。ファイル内で開発中と明記され、公開 API・テストとも未整備。 |
+| `src/relations.jl` | 一般複シャッフルと和公式の生成 | 1.4.7–1.4.8 の形式的関係式を生成。 |
+| `src/mzv_poles.jl` | 一変数多重ゼータ関数の主要部 | 1.4.9 の主要部係数を `Index` 形式で厳密計算。 |
 | `src/mathcore.jl` | 組合せ論、分割、`zagier_dim` | 関係式・基底計算の補助。 |
 | `src/interporation.jl` | `shift`、`sharp_shift` | 講義録の章立て外にある拡張機能。 |
 | `src/operators.jl` | index への演算子作用 | 関係式生成の補助的な記法。 |
