@@ -1,4 +1,13 @@
-# Regularized double-shuffle relations and the sum formula.
+#[ relations.jl ]#
+
+# This file defines generators for regularized double-shuffle relations and sum formulas.
+
+"""
+###################################################################################################
+                                      MZV Relations
+###################################################################################################
+"""
+
 
 @inline function _check_index_orientation(orientation::Symbol)
     (orientation === :left || orientation === :right) ||
