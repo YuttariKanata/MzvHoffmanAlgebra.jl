@@ -211,3 +211,280 @@ function sum_formula_derivation(weight::Int, depth::Int; orientation::Symbol=:ri
         identity=identity
     )
 end
+
+
+"""
+    duality_relation(index; orientation=:left)
+
+Return the formal relation index - dual(index) for an admissible index.
+"""
+function duality_relation(k::AbstractVector{<:Integer}; orientation::Symbol=:left)
+    v = _validated_admissible_vector(k, orientation)
+    idx = Index(v)
+    return idx - dual(idx; orientation=orientation)
+end
+
+duality_relation(k::IndexWord; kw...) = duality_relation(collect(k.t); kw...)
+
+"""
+    duality_relations(weight; orientation=:left)
+
+Generate the duality relations for all admissible indices of the given weight.
+"""
+function duality_relations(weight::Int; orientation::Symbol=:left)
+    weight >= 2 || throw(DomainError(weight, "weight must be at least 2"))
+    _check_index_orientation(orientation)
+    result = Index[]
+    for k in admissible_indices(weight; orientation=orientation)
+        relation = duality_relation(k; orientation=orientation)
+        iszero(relation) || push!(result, relation)
+    end
+    return result
+end
+
+function _reverse_index(idx::Index)::Index
+    return Index(Dict(IndexWord(reverse(w.t)) => c for (w, c) in idx.terms))
+end
+
+function _validated_admissible_vector(k, orientation::Symbol)
+    _check_index_orientation(orientation)
+    v = Int.(collect(k))
+    isempty(v) && throw(ArgumentError("index must be nonempty"))
+    all(x -> x > 0, v) || throw(DomainError(v, "index components must be positive"))
+    is_admissible(Index(v); orientation=orientation) ||
+        throw(ArgumentError("index must be admissible for orientation=$orientation"))
+    return v
+end
+
+function _canonical_left_vector(k, orientation::Symbol)
+    v = _validated_admissible_vector(k, orientation)
+    orientation === :right && reverse!(v)
+    return v
+end
+
+function _restore_orientation(idx::Index, orientation::Symbol)
+    return orientation === :left ? idx : _reverse_index(idx)
+end
+
+function _hoffman_relation_left(k::Vector{Int})
+    r = length(k)
+    relation = Index()
+
+    for i in 1:r
+        raised = copy(k)
+        raised[i] += 1
+        relation += Index(raised)
+    end
+
+    for i in 1:r
+        for j in 1:(k[i] - 1)
+            split = Vector{Int}(undef, r + 1)
+            if i > 1
+                copyto!(split, 1, k, 1, i - 1)
+            end
+            split[i] = j
+            split[i + 1] = k[i] - j + 1
+            if i < r
+                copyto!(split, i + 2, k, i + 1, r - i)
+            end
+            relation -= Index(split)
+        end
+    end
+    return relation
+end
+
+"""
+    hoffman_relation(index; orientation=:left)
+
+Return Hoffman's relation for one admissible index. The :right convention
+uses the lecture-note order (first component at least two); :left reverses it.
+"""
+function hoffman_relation(k::AbstractVector{<:Integer}; orientation::Symbol=:left)
+    v = _canonical_left_vector(k, orientation)
+    return _restore_orientation(_hoffman_relation_left(v), orientation)
+end
+
+hoffman_relation(k::IndexWord; kw...) = hoffman_relation(collect(k.t); kw...)
+
+"""
+    hoffman_relations(weight; orientation=:left)
+
+Generate Hoffman's relations for all admissible indices of the given weight.
+"""
+function hoffman_relations(weight::Int; orientation::Symbol=:left)
+    weight >= 2 || throw(DomainError(weight, "weight must be at least 2"))
+    _check_index_orientation(orientation)
+    return Index[
+        hoffman_relation(k; orientation=orientation)
+        for k in admissible_indices(weight; orientation=orientation)
+    ]
+end
+
+function _weak_compositions(n::Int, depth::Int)
+    n >= 0 || throw(DomainError(n, "increment must be nonnegative"))
+    depth >= 1 || throw(DomainError(depth, "depth must be positive"))
+    result = Vector{Vector{Int}}()
+    current = zeros(Int, depth)
+
+    function visit(remaining::Int, position::Int)
+        if position == depth
+            current[position] = remaining
+            push!(result, copy(current))
+            return
+        end
+        for value in 0:remaining
+            current[position] = value
+            visit(remaining - value, position + 1)
+        end
+    end
+
+    visit(n, 1)
+    return result
+end
+
+function _ohno_relation_left(k::Vector{Int}, increment::Int)
+    dual_index = collect(dual(index(k)))
+    relation = Index()
+
+    for e in _weak_compositions(increment, length(k))
+        relation += Index(k .+ e)
+    end
+    for e in _weak_compositions(increment, length(dual_index))
+        relation -= Index(dual_index .+ e)
+    end
+    return relation
+end
+
+"""
+    ohno_relation(index, increment; orientation=:left)
+
+Return Ohno's relation of the specified nonnegative increment for an
+admissible index. The output is the difference between the increment sums
+over the index and its dual.
+"""
+function ohno_relation(k::AbstractVector{<:Integer}, increment::Int; orientation::Symbol=:left)
+    increment >= 0 || throw(DomainError(increment, "increment must be nonnegative"))
+    v = _canonical_left_vector(k, orientation)
+    return _restore_orientation(_ohno_relation_left(v, increment), orientation)
+end
+
+ohno_relation(k::IndexWord, increment::Int; kw...) =
+    ohno_relation(collect(k.t), increment; kw...)
+
+"""
+    ohno_relations(weight, increment; orientation=:left)
+
+Generate Ohno relations for all admissible indices of the given weight.
+The resulting relations have weight weight + increment.
+"""
+function ohno_relations(weight::Int, increment::Int; orientation::Symbol=:left)
+    weight >= 2 || throw(DomainError(weight, "weight must be at least 2"))
+    increment >= 0 || throw(DomainError(increment, "increment must be nonnegative"))
+    _check_index_orientation(orientation)
+    result = Index[]
+    for k in admissible_indices(weight; orientation=orientation)
+        relation = ohno_relation(k, increment; orientation=orientation)
+        iszero(relation) || push!(result, relation)
+    end
+    return result
+end
+
+"""
+    derivation_relation(index, n; orientation=:left)
+
+Apply the derivation partial_n to an admissible index and return the resulting
+formal MZV relation. The output has weight weight(index) + n.
+"""
+function derivation_relation(index::Union{Index,IndexWord}, n::Int; orientation::Symbol=:left)
+    _check_index_orientation(orientation)
+    n >= 1 || throw(DomainError(n, "derivation degree must be positive"))
+    idx = _validate_positive_indices(_as_index(index); name="index")
+    for word in keys(idx.terms)
+        is_admissible(Index(word); orientation=orientation) ||
+            throw(ArgumentError("every index in the input must be admissible for orientation=$orientation"))
+    end
+    return dell(idx, n; orientation=orientation)
+end
+
+derivation_relation(k::AbstractVector{<:Integer}, n::Int; kw...) =
+    derivation_relation(Index(k), n; kw...)
+
+"""
+    derivation_relations(weight, n; orientation=:left)
+
+Generate the derivation relations partial_n(w) for all admissible input
+indices of weight weight. Every returned relation has weight weight + n.
+"""
+function derivation_relations(weight::Int, n::Int; orientation::Symbol=:left)
+    weight >= 2 || throw(DomainError(weight, "input weight must be at least 2"))
+    n >= 1 || throw(DomainError(n, "derivation degree must be positive"))
+    _check_index_orientation(orientation)
+    result = Index[]
+    for k in admissible_indices(weight; orientation=orientation)
+        relation = derivation_relation(k, n; orientation=orientation)
+        iszero(relation) || push!(result, relation)
+    end
+    return result
+end
+
+function _bernoulli_numbers(n::Int)
+    numbers = Vector{Rational{BigInt}}(undef, n + 1)
+    numbers[1] = BigInt(1) // BigInt(1)
+    for m in 1:n
+        total = zero(Rational{BigInt})
+        for j in 0:(m - 1)
+            total += binomial(BigInt(m + 1), j) * numbers[j + 1]
+        end
+        numbers[m + 1] = -total / BigInt(m + 1)
+    end
+    return numbers
+end
+
+"""
+    le_murakami_relation(half_weight, height; orientation=:left)
+
+Return the Le-Murakami relation at weight 2*half_weight and the specified
+height. The right-hand side is rewritten as a rational multiple of
+zeta(2*half_weight), using Euler's even-zeta formula.
+"""
+function le_murakami_relation(half_weight::Int, height::Int; orientation::Symbol=:left)
+    half_weight >= 1 || throw(DomainError(half_weight, "half_weight must be positive"))
+    1 <= height <= half_weight ||
+        throw(ArgumentError("height must lie between 1 and half_weight"))
+    _check_index_orientation(orientation)
+
+    bernoulli = _bernoulli_numbers(2 * half_weight)
+    sum_coefficient = zero(Rational{BigInt})
+    for r in 0:(half_weight - height)
+        sum_coefficient +=
+            binomial(BigInt(2 * half_weight + 1), 2 * r) *
+            (BigInt(2) - BigInt(2)^(2 * r)) *
+            bernoulli[2 * r + 1]
+    end
+    zeta_coefficient =
+        -2 * sum_coefficient /
+        (BigInt(2 * half_weight + 1) * BigInt(2)^(2 * half_weight) *
+         bernoulli[2 * half_weight + 1])
+
+    lhs = Index()
+    for k in admissible_indices(2 * half_weight; orientation=orientation)
+        count(x -> x > 1, k) == height || continue
+        lhs += (isodd(length(k)) ? -1 : 1) * Index(k)
+    end
+    return lhs - zeta_coefficient * Index(2 * half_weight)
+end
+
+"""
+    le_murakami_relations(half_weight; orientation=:left)
+
+Return all Le-Murakami relations at even weight 2*half_weight, one for each
+possible height.
+"""
+function le_murakami_relations(half_weight::Int; orientation::Symbol=:left)
+    half_weight >= 1 || throw(DomainError(half_weight, "half_weight must be positive"))
+    _check_index_orientation(orientation)
+    return Index[
+        le_murakami_relation(half_weight, height; orientation=orientation)
+        for height in 1:half_weight
+    ]
+end

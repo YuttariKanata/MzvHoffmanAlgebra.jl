@@ -1,3 +1,51 @@
+
+function chapter1_relation_matrix(relations::Vector{Index}, basis::Vector{IndexWord})
+    columns = Dict(word => i for (i, word) in enumerate(basis))
+    matrix = zeros(Rational{BigInt}, length(relations), length(basis))
+    for (row, relation) in enumerate(relations)
+        for (word, coefficient) in relation.terms
+            column = get(columns, word, 0)
+            column == 0 && error("relation contains a word outside the admissible basis")
+            matrix[row, column] = coefficient
+        end
+    end
+    return matrix
+end
+
+function chapter1_exact_rank(matrix::Matrix{Rational{BigInt}})
+    A = copy(matrix)
+    nrows, ncols = size(A)
+    pivot_row = 1
+    for column in 1:ncols
+        pivot = findfirst(i -> !iszero(A[i, column]), pivot_row:nrows)
+        isnothing(pivot) && continue
+        pivot += pivot_row - 1
+
+        if pivot != pivot_row
+            temp = copy(A[pivot_row, :])
+            A[pivot_row, :] = A[pivot, :]
+            A[pivot, :] = temp
+        end
+
+        value = A[pivot_row, column]
+        for j in column:ncols
+            A[pivot_row, j] /= value
+        end
+        for i in 1:nrows
+            i == pivot_row && continue
+            factor = A[i, column]
+            iszero(factor) && continue
+            for j in column:ncols
+                A[i, j] -= factor * A[pivot_row, j]
+            end
+        end
+
+        pivot_row += 1
+        pivot_row > nrows && break
+    end
+    return pivot_row - 1
+end
+
 @testset "Chapter 1: double shuffle, sum formula, and MZV poles" begin
     @testset "Regularized double-shuffle relations" begin
         # In the lecture-note convention z_k = x^(k-1)y:
@@ -106,4 +154,97 @@
         @test_throws DomainError mzv_pole_expansion([0, 1])
         @test_throws ArgumentError mzv_pole_expansion(Index(1) + Index(2))
     end
+
+    @testset "Chapter 1.3: classical relation families" begin
+        @test duality_relation([1, 2]; orientation=:left) == Index(1, 2) - Index(3)
+        @test duality_relation([2, 1]; orientation=:right) == Index(2, 1) - Index(3)
+
+        @test hoffman_relation([2]; orientation=:left) == Index(3) - Index(1, 2)
+        @test hoffman_relation([2]; orientation=:right) == Index(3) - Index(2, 1)
+        @test length(hoffman_relations(3; orientation=:left)) == 2
+
+        @test ohno_relation([1, 2], 0; orientation=:left) ==
+              Index(1, 2) - Index(3)
+        @test ohno_relation([2, 1], 1; orientation=:right) ==
+              Index(3, 1) + Index(2, 2) - Index(4)
+        @test length(ohno_relations(3, 1; orientation=:left)) == 2
+        @test_throws ArgumentError ohno_relation([1, 2], 1; orientation=:right)
+        @test_throws DomainError ohno_relation([1, 2], -1; orientation=:left)
+
+        @test le_murakami_relation(1, 1) == zero(Index)
+        @test le_murakami_relation(2, 1; orientation=:left) ==
+              Index(1, 3) - Index(1, 1, 2) + (3//4) * Index(4)
+        @test le_murakami_relation(2, 2; orientation=:left) ==
+              Index(2, 2) - (3//4) * Index(4)
+        @test le_murakami_relation(2, 2; orientation=:right) ==
+              Index(2, 2) - (3//4) * Index(4)
+        @test length(le_murakami_relations(3)) == 3
+        @test_throws ArgumentError le_murakami_relation(2, 3)
+    end
+
+    @testset "Chapter 1.4.6: normalization theorem" begin
+        # The fundamental theorem says Z_shuffle = rho o Z_stuffle.
+        # Check it exactly for every index of small weight, in both conventions.
+        for orientation in (:left, :right), weight in 1:5,
+            k in lecture_note_compositions(weight)
+            idx = Index(k)
+            p_stuffle = stuffle_regularization_polynomial(idx; orientation=orientation)
+            p_shuffle = shuffle_regularization_polynomial(
+                Hoffman(idx; orientation=orientation);
+                orientation=orientation
+            )
+            @test rho(p_stuffle; orientation=orientation) == p_shuffle
+        end
+    end
+
+    @testset "Chapter 1.5: derivation and Ohno relations" begin
+        # Examples 1.5.4 in the lecture notes.
+        @test derivation_relation(Index(2), 2; orientation=:right) ==
+              Index(2, 1, 1) - Index(4)
+        @test derivation_relation(Index(2), 2; orientation=:left) ==
+              Index(1, 1, 2) - Index(4)
+
+        # The n=1 derivation is Hoffman's relation, up to the chosen sign.
+        @test derivation_relation(Index(2), 1; orientation=:right) ==
+              -hoffman_relation([2]; orientation=:right)
+        @test derivation_relation(Index(2), 1; orientation=:left) ==
+              -hoffman_relation([2]; orientation=:left)
+        @test derivation_relation(Index(2), 2; orientation=:right) in
+              derivation_relations(2, 2; orientation=:right)
+        @test_throws ArgumentError derivation_relation(Index(1, 2), 1; orientation=:right)
+        @test_throws DomainError derivation_relation(Index(2), 0)
+
+        # The theorem in §1.5.3 identifies the two generated relation spaces.
+        # Verify this equivalence over Q for all admissible indices through weight 6.
+        for total_weight in 3:6
+            basis = IndexWord[
+                IndexWord(k) for k in admissible_indices(total_weight; orientation=:left)
+            ]
+            derivation_family = Index[]
+            ohno_family = Index[]
+            for n in 1:(total_weight - 2)
+                append!(
+                    derivation_family,
+                    derivation_relations(total_weight - n, n; orientation=:left)
+                )
+            end
+            for increment in 0:(total_weight - 2)
+                append!(
+                    ohno_family,
+                    ohno_relations(total_weight - increment, increment; orientation=:left)
+                )
+            end
+
+            derivation_matrix = chapter1_relation_matrix(derivation_family, basis)
+            ohno_matrix = chapter1_relation_matrix(ohno_family, basis)
+            combined_matrix = chapter1_relation_matrix(
+                vcat(derivation_family, ohno_family), basis
+            )
+            derivation_rank = chapter1_exact_rank(derivation_matrix)
+            ohno_rank = chapter1_exact_rank(ohno_matrix)
+            combined_rank = chapter1_exact_rank(combined_matrix)
+            @test derivation_rank == ohno_rank == combined_rank
+        end
+    end
+
 end

@@ -125,6 +125,9 @@ export stuffle_regularization, shuffle_regularization, stuffle_regularization_po
 
        # relations.jl
 export regularized_double_shuffle_relation, regularized_double_shuffle_relations,
+       duality_relation, duality_relations, hoffman_relation, hoffman_relations,
+       ohno_relation, ohno_relations, derivation_relation, derivation_relations,
+       le_murakami_relation, le_murakami_relations,
        sum_formula_relation, sum_formula_relations, sum_formula_derivation
 
        # mzv_poles.jl
