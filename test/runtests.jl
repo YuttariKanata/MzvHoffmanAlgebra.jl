@@ -3,6 +3,7 @@ using MzvHoffmanAlgebra
 
 include("test_datas.jl")
 include("test_lecture_notes.jl")
+include("test_regularization_independent.jl")
 include("test_chapter1_extensions.jl")
 
 # ==========================================
