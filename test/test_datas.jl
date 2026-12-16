@@ -127,7 +127,7 @@ const STUFFLE_REGULARIZATION_TEST_DATA_LEFT = Dict{Index, Any}(
 const RHO_TEST_DATA = Dict{Int, Any}(
     2 => T^2 + y*x,
     4 => T^4 + 6*y*x*T^2 - 8*y*x*x*T + 6*y*x*y*x + 12*y*y*x*x + 6*y*x*x*x,
-    6 => T^6 + 15*y*x*T^4 - 40*y*x*x*T^3 + ( + 90*y*x*y*x + 180*y*y*x*x + 90*y*x*x*x)*T^2 + ( - 180*y*x*y*x*x - 60*y*x*x*y*x - 360*y*y*x*x*x - 144*y*x*x*x*x)*T + 170*y*x*x*y*x*x + 840*y*y*x*x*x*x + 120*y*x*x*x*x*x + 180*y*y*x*x*y*x + 180*y*x*y*y*x*x + 420*y*x*y*x*x*x + 45*y*x*x*x*y*x + 540*y*y*y*x*x*x + 90*y*x*y*x*y*x + 360*y*y*x*y*x*x,
+    6 => T^6 + 15*y*x*T^4 - 40*y*x*x*T^3 + (90*y*x*y*x + 180*y*y*x*x + 90*y*x*x*x)*T^2 + (-360*y*x*y*x*x - 120*y*x*x*y*x - 720*y*y*x*x*x - 144*y*x*x*x*x)*T + 260*y*x*x*y*x*x + 1200*y*y*x*x*x*x + 120*y*x*x*x*x*x + 180*y*y*x*x*y*x + 180*y*x*y*y*x*x + 600*y*x*y*x*x*x + 90*y*x*x*x*y*x + 540*y*y*y*x*x*x + 90*y*x*y*x*y*x + 360*y*y*x*y*x*x,
 )
 
 # ------------------------------------------

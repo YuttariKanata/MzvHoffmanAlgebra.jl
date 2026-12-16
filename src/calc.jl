@@ -1,9 +1,12 @@
 #[ calc.jl ]#
 
-# This file implements algorithms for simplifying linear relations of Index objects.
-# In particular, it provides elimination procedures that rewrite higher-depth monomial indices
-# as linear combinations of lower-depth ones at fixed weight.
+# This file implements fixed-weight algorithms for MZV relation calculations.
 
+"""
+###################################################################################################
+                                      Relation Calculations
+###################################################################################################
+"""
 
 #=
 export 
@@ -285,59 +288,6 @@ function max_depth(i::Index)
     return m
 end
 
-"""
-Hoffman's relation (k_r >= 2 convention):
-LHS (depth r) - RHS (depth r+1) = 0
-Input: k = (k1, k2, ..., kr) where kr >= 2
-"""
-function hoffman_relation(k::Vector{Int})
-    r = length(k)
-    rel = Index() 
-
-    # --- LHS: \sum_{i=1}^r \zeta(k1, ..., ki+1, ..., kr) ---
-    # 全ての項で最後尾は kr または kr+1 なので、kr >= 2 なら許容的
-    for i in 1:r
-        ki_plus_1 = copy(k)
-        ki_plus_1[i] += 1
-        #add_term!(rel, IndexWord(ki_plus_1), 1)
-        rel += IndexWord(ki_plus_1)
-    end
-
-    # --- RHS: \sum_{i=1}^r \sum_{j=1}^{ki-1} \zeta(k1, ..., j, ki-j+1, ..., kr) ---
-    for i in 1:r
-        val_i = k[i]
-        # k_i = 1 のときは内側の和は空（j=1:0）
-        for j in 1:(val_i - 1)
-            # 新しい深さ r+1 のベクトルを pre-allocate
-            new_word_vec = Vector{Int}(undef, r + 1)
-            
-            # 低レベルな詰め込み
-            @inbounds begin
-                # i-1 番目までコピー
-                for l in 1:(i-1)
-                    new_word_vec[l] = k[l]
-                end
-                
-                # 分割部分: ki -> (j, ki-j+1)
-                new_word_vec[i] = j
-                new_word_vec[i+1] = val_i - j + 1
-                
-                # i+1 番目からコピー
-                for l in (i+1):r
-                    new_word_vec[l+1] = k[l]
-                end
-            end
-            
-            # i=r の場合、最後尾は k_r - j + 1
-            # j <= k_r - 1 なので、k_r - j + 1 >= 2 が保証され、admissible となる
-            # add_term!(rel, IndexWord(new_word_vec), -1)
-            rel -= IndexWord(new_word_vec)
-        end
-    end
-
-    return rel
-end
-
 #=
 
 Index(1,1,1,7) + 1/6*Index(3,7) + 1/24*Index(10) - 1/2*Index(1,7,2) + 1/4*Index(2,2,6) + 1/24*Index(4,6) - 1/8*Index(6,4) + 1/2*Index(2,1,7) + 1/2*Index(1,1,8) + 1/6*Index(1,9) + 1/2*Index(1,2,1,6) - 1/2*Index(1,1,6,2) + 1/4*Index(6,2,2) - 1/3*Index(7,3) - 1/4*Index(2,6,2) + 1/4*Index(2,8) + 1/2*Index(1,1,2,6) + 1/6*Index(3,1,6) + 1/6*Index(1,3,6) + Index(1,1,1,1,6) - 1/3*Index(1,6,3) + 1/2*Index(2,1,1,6) + 1/2*Index(1,2,7) - 1/4*Index(8,2)
@@ -498,56 +448,6 @@ function solve_mzv_basis(n::Int)
     end
 
     return solutions, [admis[b] for b in basis_indices]
-end
-
-"""
-大野の関係式を生成する。
-k: 重さ n-m の許容インデックス (Vector{Int})
-m: 増加させる重さ
-"""
-function ohno_relation(k::Vector{Int}, m::Int)
-    r = length(k)
-    k_dual = collect(dual(index(k))) # Vector{Int} を返すと想定
-    r_dual = length(k_dual)
-    
-    rel = Index()
-    
-    # LHS: Σ ζ(k + e)
-    for e in multiset_partitions(m, r)
-        word = k .+ e
-        # kr >= 2 かつ er >= 0 ならば word[end] >= 2 は維持される
-        #add_term!(rel, IndexWord(word), 1)
-        rel += IndexWord(word)
-    end
-    
-    # RHS: Σ ζ(k_dual + e')
-    for e_prime in multiset_partitions(m, r_dual)
-        word_dual = k_dual .+ e_prime
-        #add_term!(rel, IndexWord(word_dual), -1)
-        rel -= (IndexWord(word_dual))
-    end
-    
-    return rel
-end
-
-function multiset_partitions(n::Int, k::Int)
-    results = Vector{Vector{Int}}()
-    current = zeros(Int, k)
-    
-    function backtrack(remain, idx)
-        if idx == k
-            current[idx] = remain
-            push!(results, copy(current))
-            return
-        end
-        for val in 0:remain
-            current[idx] = val
-            backtrack(remain - val, idx + 1)
-        end
-    end
-    
-    backtrack(n, 1)
-    return results
 end
 
 #=

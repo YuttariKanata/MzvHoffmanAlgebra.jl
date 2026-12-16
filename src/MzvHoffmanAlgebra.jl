@@ -1,3 +1,13 @@
+#[ MzvHoffmanAlgebra.jl ]#
+
+# This file defines the main module and public API of the package.
+
+"""
+###################################################################################################
+                                      MzvHoffmanAlgebra
+###################################################################################################
+"""
+
 module MzvHoffmanAlgebra
 
 using REPL
@@ -123,6 +133,16 @@ export shuffle_product, stuffle_product, star_stuffle_product,
        # regularization.jl
 export stuffle_regularization, shuffle_regularization, stuffle_regularization_polynomial, shuffle_regularization_polynomial, rho, rho_t
 
+       # relations.jl
+export regularized_double_shuffle_relation, regularized_double_shuffle_relations,
+       duality_relation, duality_relations, hoffman_relation, hoffman_relations,
+       ohno_relation, ohno_relations, derivation_relation, derivation_relations,
+       le_murakami_relation, le_murakami_relations,
+       sum_formula_relation, sum_formula_relations, sum_formula_derivation
+
+       # mzv_poles.jl
+export MZVPoleExpansion, mzv_pole_expansion
+
        # duals.jl
 export dual, Hoffman_dual, Landen_dual,
        Hoffman_hom, Hoffman_antihom, starword_to_word
@@ -156,6 +176,8 @@ include("accessors.jl")
 include("operators.jl")
 include("interporation.jl")
 include("calc.jl")
+include("relations.jl")
+include("mzv_poles.jl")
 
 
 end
