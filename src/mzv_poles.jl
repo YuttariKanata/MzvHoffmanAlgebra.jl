@@ -55,8 +55,9 @@ each power of Euler's constant in the bⱼ.
 The calculation is exact in the formal Index algebra. It does not perform
 analytic continuation or numerical evaluation of the multiple zeta function.
 The default :right convention agrees with the lecture notes'
-zₖ = x^(k-1)y. With :left, the package uses the reversed index
-convention; reverse a conventional index before passing it.
+zₖ = x^(k-1)y and shifts the first index. With :left, the package uses
+the reversed index convention and shifts the last index; reverse a
+conventional index before passing it.
 """
 function mzv_pole_expansion(index::Union{Index,IndexWord}; orientation::Symbol=:right)
     _check_index_orientation(orientation)
