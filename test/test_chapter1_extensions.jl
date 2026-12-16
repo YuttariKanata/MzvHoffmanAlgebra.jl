@@ -185,25 +185,20 @@ end
     @testset "Chapter 1.4.6: normalization theorem" begin
         # The difference is zero after applying the MZV evaluation map,
         # not as a literal element of the free Hoffman algebra.
-        # Check coefficient-wise membership in the generated double-shuffle
-        # relation space, exactly over Q, for every index through weight 5.
+        # A coefficient of T^j has weight weight-j, so compare each
+        # coefficient with the corresponding double-shuffle relation space.
         for orientation in (:left, :right), weight in 1:5
-            basis = IndexWord[
-                IndexWord(k) for k in MzvHoffmanAlgebra.admissible_indices(
-                    weight; orientation=orientation
-                )
-            ]
-
-            double_shuffle_rows = Index[]
+            double_shuffle_rows = Dict{Int,Vector{Index}}()
             for record in regularized_double_shuffle_relations(
                 weight; orientation=orientation
             )
-                append!(double_shuffle_rows, values(record.shuffle.terms))
-                append!(double_shuffle_rows, values(record.stuffle.terms))
+                for (degree, coefficient) in record.shuffle.terms
+                    push!(get!(double_shuffle_rows, degree, Index[]), coefficient)
+                end
+                for (degree, coefficient) in record.stuffle.terms
+                    push!(get!(double_shuffle_rows, degree, Index[]), coefficient)
+                end
             end
-
-            relation_matrix = chapter1_relation_matrix(double_shuffle_rows, basis)
-            relation_rank = chapter1_exact_rank(relation_matrix)
 
             for k in lecture_note_compositions(weight)
                 idx = Index(k)
@@ -219,14 +214,24 @@ end
                     orientation=orientation
                 )
 
-                if isempty(basis)
-                    @test iszero(difference)
-                    continue
-                end
+                for (degree, coefficient) in difference.terms
+                    coefficient_weight = weight - degree
+                    basis = IndexWord[
+                        IndexWord(v) for v in MzvHoffmanAlgebra.admissible_indices(
+                            coefficient_weight; orientation=orientation
+                        )
+                    ]
+                    if isempty(basis)
+                        @test iszero(coefficient)
+                        continue
+                    end
 
-                for coefficient in values(difference.terms)
+                    rows = get(double_shuffle_rows, degree, Index[])
+                    relation_rank = chapter1_exact_rank(
+                        chapter1_relation_matrix(rows, basis)
+                    )
                     augmented = chapter1_relation_matrix(
-                        vcat(double_shuffle_rows, [coefficient]), basis
+                        vcat(rows, [coefficient]), basis
                     )
                     @test chapter1_exact_rank(augmented) == relation_rank
                 end
