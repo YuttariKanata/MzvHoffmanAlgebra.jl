@@ -33,10 +33,10 @@
 | 1.4.4（p.31） | 積分表示を用いた正規化 | 実装済み（代数的正規化） | `shuffle_regularization_polynomial`、`shuffle_regularization`。実際の積分を評価する機能ではない。データ駆動テストは主に `:left`。 |
 | 1.4.5（p.35） | ガンマ関数概説 | 一部実装 | ガンマ関数そのものの解析的実装はない。`rho_t`/`rho` がガンマ関数の母関数から得られる正規化変換を形式的に計算する。 |
 | 1.4.6（p.45） | 正規化の基本定理 | 一部実装 | `rho` と両正規化多項式があり、基本定理を計算で照合できる土台はある。任意入力に対する恒等式のテストは不足。 |
-| 1.4.7（p.49） | 正規化された複シャッフル関係式 | 一部実装 | 二つの積・正規化・`rho` は揃っているが、一般複シャッフル関係式を系統的に全生成する公開 API や網羅的テストはない。 |
-| 1.4.8（p.52） | 和公式の導出 | 未実装 | 和公式を一般の重さ・深さについて導出・検証する専用関数やテストはない。 |
-| 1.4.9（p.53） | 多重ゼータ関数の極 | 未実装 | 多重ゼータ関数の複素変数化、解析接続、極・留数・主要部の計算はない。 |
-| 1.5（p.54） | 導分関係式と一般複シャッフル関係式 | 一部実装 | 導分作用と積・正規化の基盤はある。一般複シャッフル関係式を任意の語から生成する高水準 API はない。 |
+| 1.4.7（p.49） | 正規化された複シャッフル関係式 | 実装済み（生成器） | `regularized_double_shuffle_relation` が任意の `w1 ∈ H¹` と許容的な `w0 ∈ H⁰` から shuffle/stuffle 両方の正規化多項式を生成する。`regularized_double_shuffle_relations` は重さを指定した生成族を返す。係数は形式的 `Index` 関係式であり、線形独立化や数値評価はしない。 |
+| 1.4.8（p.52） | 和公式の導出 | 実装済み（形式関係式） | `sum_formula_relation(weight, depth)` が固定重さ・深さの和公式を `Index` 関係式として返し、`sum_formula_relations(weight)` が全深さを生成する。一般の MZV 評価や証明過程の自動検証はしない。 |
+| 1.4.9（p.53） | 多重ゼータ関数の極 | 実装済み（主要部係数） | `mzv_pole_expansion` が shuffle/stuffle 正規化多項式から、`Γ(1+s)ζ(k;s)` の主要部係数と `ζ(k;s)` の Laurent 係数を厳密計算する。Euler 定数は形式変数として保持する。複素解析接続そのものや数値評価は行わない。 |
+| 1.5（p.54） | 導分関係式と一般複シャッフル関係式 | 一部実装 | `Hoffman_derivation`、`dell` と一般複シャッフル生成器を実装。導分関係式の高水準生成・独立性判定・全関係式の基底化は未実装。 |
 | 1.5.1（p.54） | 導分関係式 | 一部実装 | `Hoffman_derivation`、`dell` が形式的導分を計算する。導分関係式から数値 MZV の関係式を自動的に証明・検証する機能はない。 |
 | 1.5.2（p.55） | 定理 1.5.3 の証明 | 対象外（証明） | 証明本文は計算機能ではない。必要な導分・積の計算部品は一部存在する。 |
 | 1.5.3（p.63） | 導分関係式と大野の関係式 | 一部実装 | `dell` と `ohno_relation` はあるが、両者の一般的な同値性・帰結を検証するテストはない。 |
@@ -81,17 +81,17 @@
 | `src/types.jl` | Hoffman/Index/Poly、MPL 系の型 | 第1章の形式代数。MPL 系は未完成の枠組み。 |
 | `src/converting.jl`、`src/basefunctions.jl` | Hoffman 語と index の変換、許容性、単位元 | 1.1、1.2、1.4.2 の基盤。 |
 | `src/monomials.jl`、`src/products.jl` | shuffle/stuffle/star-stuffle と power/square | 1.2、1.4.2、1.4.7、4.1 の基盤。 |
-| `src/regularization.jl` | shuffle/stuffle 正規化、`rho_t`、`rho` | 1.4.1–1.4.7 の中心。 |
+| `src/regularization.jl` | shuffle/stuffle 正規化、`rho_t`、`rho` | 1.4.1–1.4.7 と 1.4.9 の中心。 |
 | `src/duals.jl` | dual、Hoffman dual、Landen dual、star-word 展開 | 1.3、4.2、4.1 の一部。 |
 | `src/derivations.jl` | `Hoffman_derivation`、`dell` | 1.5.1、1.5.3 の基盤。 |
-| `src/calc.jl` | `hoffman_relation`、`ohno_relation`、関係式生成、行列化、Bareiss 消去 | 1.3、1.5.3 の一部。ファイル内で開発中と明記され、公開 API・テストとも未整備。 |
+| `src/calc.jl` | `hoffman_relation`、`ohno_relation`、関係式生成、行列化、Bareiss 消去 | 1.3、1.5.3 の一部。ファイル内で開発中と明記され、公開 API・テストとも未整備。 |\n| `src/relations.jl` | 一般複シャッフルと和公式の生成 | 1.4.7–1.4.8 の形式的関係式を生成。 |\n| `src/mzv_poles.jl` | 一変数多重ゼータ関数の主要部 | 1.4.9 の主要部係数を `Index` 形式で厳密計算。 |
 | `src/mathcore.jl` | 組合せ論、分割、`zagier_dim` | 関係式・基底計算の補助。 |
 | `src/interporation.jl` | `shift`、`sharp_shift` | 講義録の章立て外にある拡張機能。 |
 | `src/operators.jl` | index への演算子作用 | 関係式生成の補助的な記法。 |
 
 ## テストの現状と不足
 
-既存の `test/runtests.jl` と `test/test_datas.jl` には、基本的な変換、左右の許容性、shuffle/stuffle、正規化、`rho`、双対、導分、演算子のテストがある。
+既存の `test/runtests.jl`、`test/test_datas.jl`、`test/test_lecture_notes.jl` に加え、`test/test_chapter1_extensions.jl` で一般複シャッフルの基本例、重さ・深さ別の和公式、極の主要部係数（Euler 定数を含む）を厳密テストする。基本的な変換、左右の許容性、shuffle/stuffle、正規化、`rho`、双対、導分、演算子のテストもある。
 
 一方、棚卸し時点で弱かった点は次の通り。
 
@@ -110,10 +110,10 @@
 - テスト用乱数には seed を与え、失敗時に再現可能にする。
 - `IndexWord` と `HoffmanWord` の成分制約（正整数 index、0/1 Hoffman alphabet）を仕様化し、破壊的変更を避けて検証を追加する。
 
-### P1 — 第1章の未実装部分
-- 一般複シャッフル関係式を生成する API と、重さ・深さごとの既知関係式データを追加する。
-- 和公式・導分関係式・Ohno 関係式の網羅的な生成と検証を行う。
-- 多重ゼータ関数の解析接続・極は、形式代数とは分離した解析モジュールとして設計する。
+### P1 — 第1章の精密化
+- 一般複シャッフル生成族の重さ別テストを増やし、重複除去・線形独立化・基底計算につなぐ。
+- 和公式を一般複シャッフル生成式から導く過程も機械的に再現し、境界ケースを含めて検証する。
+- 極の主要部係数を独立な数値・解析的手法と照合する。現在の実装は正規化定理を使った厳密な形式計算であり、解析接続そのものを実装したものではない。
 
 ### P2 — 第4章 MZSV の拡張
 - 4.2 の関係式群を列挙し、各公式を個別テストに落とす。
