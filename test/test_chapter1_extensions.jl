@@ -187,19 +187,23 @@ end
         # not as a literal element of the free Hoffman algebra.
         # A coefficient of T^j has weight weight-j, so compare each
         # coefficient with the corresponding double-shuffle relation space.
-        for orientation in (:left, :right), weight in 1:5
-            double_shuffle_rows = Dict{Int,Vector{Index}}()
-            for record in regularized_double_shuffle_relations(
-                weight; orientation=orientation
-            )
-                for (degree, coefficient) in record.shuffle.terms
-                    push!(get!(double_shuffle_rows, degree, Index[]), coefficient)
+        relation_rows_by_weight = Dict{Tuple{Symbol,Int},Vector{Index}}()
+        function double_shuffle_rows_of_weight(weight, orientation)
+            get!(relation_rows_by_weight, (orientation, weight)) do
+                rows = Index[]
+                for record in regularized_double_shuffle_relations(
+                    weight; orientation=orientation
+                )
+                    shuffle_constant = get(record.shuffle.terms, 0, zero(Index))
+                    stuffle_constant = get(record.stuffle.terms, 0, zero(Index))
+                    iszero(shuffle_constant) || push!(rows, shuffle_constant)
+                    iszero(stuffle_constant) || push!(rows, stuffle_constant)
                 end
-                for (degree, coefficient) in record.stuffle.terms
-                    push!(get!(double_shuffle_rows, degree, Index[]), coefficient)
-                end
+                rows
             end
+        end
 
+        for orientation in (:left, :right), weight in 1:5
             for k in lecture_note_compositions(weight)
                 idx = Index(k)
                 p_stuffle = stuffle_regularization_polynomial(
@@ -226,7 +230,9 @@ end
                         continue
                     end
 
-                    rows = get(double_shuffle_rows, degree, Index[])
+                    rows = double_shuffle_rows_of_weight(
+                        coefficient_weight, orientation
+                    )
                     relation_rank = chapter1_exact_rank(
                         chapter1_relation_matrix(rows, basis)
                     )
