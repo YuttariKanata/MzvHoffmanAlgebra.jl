@@ -183,17 +183,54 @@ end
     end
 
     @testset "Chapter 1.4.6: normalization theorem" begin
-        # The fundamental theorem says Z_shuffle = rho o Z_stuffle.
-        # Check it exactly for every index of small weight, in both conventions.
-        for orientation in (:left, :right), weight in 1:5,
-            k in lecture_note_compositions(weight)
-            idx = Index(k)
-            p_stuffle = stuffle_regularization_polynomial(idx; orientation=orientation)
-            p_shuffle = shuffle_regularization_polynomial(
-                Hoffman(idx; orientation=orientation);
-                orientation=orientation
+        # The difference is zero after applying the MZV evaluation map,
+        # not as a literal element of the free Hoffman algebra.
+        # Check coefficient-wise membership in the generated double-shuffle
+        # relation space, exactly over Q, for every index through weight 5.
+        for orientation in (:left, :right), weight in 1:5
+            basis = IndexWord[
+                IndexWord(k) for k in MzvHoffmanAlgebra.admissible_indices(
+                    weight; orientation=orientation
+                )
+            ]
+
+            double_shuffle_rows = Index[]
+            for record in regularized_double_shuffle_relations(
+                weight; orientation=orientation
             )
-            @test rho(p_stuffle; orientation=orientation) == p_shuffle
+                append!(double_shuffle_rows, values(record.shuffle.terms))
+                append!(double_shuffle_rows, values(record.stuffle.terms))
+            end
+
+            relation_matrix = chapter1_relation_matrix(double_shuffle_rows, basis)
+            relation_rank = chapter1_exact_rank(relation_matrix)
+
+            for k in lecture_note_compositions(weight)
+                idx = Index(k)
+                p_stuffle = stuffle_regularization_polynomial(
+                    idx; orientation=orientation
+                )
+                p_shuffle = shuffle_regularization_polynomial(
+                    Hoffman(idx; orientation=orientation);
+                    orientation=orientation
+                )
+                difference = Poly{Index}(
+                    rho(p_stuffle; orientation=orientation) - p_shuffle;
+                    orientation=orientation
+                )
+
+                if isempty(basis)
+                    @test iszero(difference)
+                    continue
+                end
+
+                for coefficient in values(difference.terms)
+                    augmented = chapter1_relation_matrix(
+                        vcat(double_shuffle_rows, [coefficient]), basis
+                    )
+                    @test chapter1_exact_rank(augmented) == relation_rank
+                end
+            end
         end
     end
 
@@ -218,7 +255,7 @@ end
         # Verify this equivalence over Q for all admissible indices through weight 6.
         for total_weight in 3:6
             basis = IndexWord[
-                IndexWord(k) for k in admissible_indices(total_weight; orientation=:left)
+                IndexWord(k) for k in MzvHoffmanAlgebra.admissible_indices(total_weight; orientation=:left)
             ]
             derivation_family = Index[]
             ohno_family = Index[]

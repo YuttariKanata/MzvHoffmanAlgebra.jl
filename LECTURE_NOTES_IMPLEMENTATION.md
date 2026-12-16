@@ -32,7 +32,7 @@
 | 1.4.3（p.29） | 級数表示を用いた正規化 | 実装済み（代数的正規化） | `stuffle_regularization_polynomial`、`stuffle_regularization`。データ駆動テストは主に `:left`。 |
 | 1.4.4（p.31） | 積分表示を用いた正規化 | 実装済み（代数的正規化） | `shuffle_regularization_polynomial`、`shuffle_regularization`。実際の積分を評価する機能ではない。データ駆動テストは主に `:left`。 |
 | 1.4.5（p.35） | ガンマ関数概説 | 一部実装 | ガンマ関数そのものの解析的実装はない。`rho_t`/`rho` がガンマ関数の母関数から得られる正規化変換を形式的に計算する。 |
-| 1.4.6（p.45） | 正規化の基本定理 | 実装済み（厳密検証） | `rho` と両正規化多項式により `Z_shuffle = rho ∘ Z_stuffle` を計算できる。重さ5以下の全正整数インデックスを左右両 convention で有理数係数の厳密比較テストにかける。 |
+| 1.4.6（p.45） | 正規化の基本定理 | 実装済み（形式変換・関係空間照合） | `rho` と両正規化多項式を実装。重さ5以下の全正整数インデックスについて、差の各係数が一般正規化複シャッフル関係式の有理数線形包に属することを左右両 convention で厳密検証する。数値評価は行わない。 |
 | 1.4.7（p.49） | 正規化された複シャッフル関係式 | 実装済み（生成器） | `regularized_double_shuffle_relation` が任意の `w1 ∈ H¹` と許容的な `w0 ∈ H⁰` から shuffle/stuffle 両方の正規化多項式を生成する。`regularized_double_shuffle_relations` は重さを指定した生成族を返す。係数は形式的 `Index` 関係式であり、線形独立化や数値評価はしない。 |
 | 1.4.8（p.52） | 和公式の導出 | 実装済み（形式関係式） | `sum_formula_relation(weight, depth)` が固定重さ・深さの和公式を `Index` 関係式として返し、`sum_formula_relations(weight)` が全深さを生成する。`sum_formula_derivation(weight, depth)` は命題 1.4.25 の ( (-1)^m\operatorname{reg}_{\shuffle}(y^m*x^{k-m-1}y)=S(k,m+1)-S(k,m) ) を形式計算し、両辺の差を検査する。 |
 | 1.4.9（p.53） | 多重ゼータ関数の極 | 実装済み（主要部係数） | `mzv_pole_expansion` が shuffle/stuffle 正規化多項式から、`Γ(1+s)ζ(k;s)` の主要部係数と `ζ(k;s)` の Laurent 係数を厳密計算する。Euler 定数は形式変数として保持する。複素解析接続そのものや数値評価は行わない。 |
