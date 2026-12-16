@@ -64,6 +64,11 @@
     end
 
     @testset "Principal parts at s = 0" begin
+        # If the first index is > 1, the function is regular at s=0.
+        pole2 = mzv_pole_expansion(Index(2); orientation=:right)
+        @test pole2.gamma_weighted[0] == Index(2)
+        @test pole2.zeta_laurent[0][0] == Index(2)
+
         # For zeta(1+s), both normalizations give T.
         pole1 = mzv_pole_expansion(Index(1); orientation=:right)
         @test pole1.gamma_weighted[1] == one(Index)
