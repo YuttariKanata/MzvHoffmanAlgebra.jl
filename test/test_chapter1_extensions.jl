@@ -1,0 +1,80 @@
+@testset "Chapter 1: double shuffle, sum formula, and MZV poles" begin
+    @testset "Regularized double-shuffle relations" begin
+        # In the lecture-note convention z_k = x^(k-1)y:
+        # z_1 shuffle z_2 - z_1 * z_2 = z_(2,1) - z_3.
+        expected_right = Index(2, 1) - Index(3)
+        right = regularized_double_shuffle_relation(
+            Index(1), Index(2); orientation=:right
+        )
+        @test right.shuffle == Poly{Index}(expected_right)
+        @test right.stuffle == Poly{Index}(expected_right)
+
+        # The left convention reverses the index sequence.
+        expected_left = Index(1, 2) - Index(3)
+        left = regularized_double_shuffle_relation(
+            Index(1), Index(2); orientation=:left
+        )
+        @test left.shuffle == Poly{Index}(expected_left)
+        @test left.stuffle == Poly{Index}(expected_left)
+
+        records = regularized_double_shuffle_relations(3; orientation=:right)
+        @test length(records) == 1
+        @test records[1].w1 == IndexWord(1)
+        @test records[1].w0 == IndexWord(2)
+        @test records[1].shuffle == Poly{Index}(expected_right)
+        @test isempty(regularized_double_shuffle_relations(2))
+
+        @test_throws ArgumentError regularized_double_shuffle_relation(
+            Index(1), Index(1); orientation=:right
+        )
+        @test_throws DomainError regularized_double_shuffle_relation(
+            Index(0), Index(2); orientation=:right
+        )
+    end
+
+    @testset "Sum formula" begin
+        @test sum_formula_relation(3, 2; orientation=:right) ==
+              Index(2, 1) - Index(3)
+        @test sum_formula_relation(4, 2; orientation=:right) ==
+              Index(2, 2) + Index(3, 1) - Index(4)
+        @test sum_formula_relation(3, 2; orientation=:left) ==
+              Index(1, 2) - Index(3)
+        @test sum_formula_relation(4, 2; orientation=:left) ==
+              Index(1, 3) + Index(2, 2) - Index(4)
+
+        relations = sum_formula_relations(4; orientation=:right)
+        @test length(relations) == 3
+        @test iszero(relations[1])
+        @test relations[2] == Index(2, 2) + Index(3, 1) - Index(4)
+        @test relations[3] == Index(2, 1, 1) - Index(4)
+        @test isempty(sum_formula_relations(1))
+        @test_throws ArgumentError sum_formula_relation(3, 3)
+    end
+
+    @testset "Principal parts at s = 0" begin
+        # For zeta(1+s), both normalizations give T.
+        pole1 = mzv_pole_expansion(Index(1); orientation=:right)
+        @test pole1.gamma_weighted[1] == one(Hoffman)
+        @test pole1.zeta_laurent[1][0] == one(Hoffman)
+        @test pole1.zeta_laurent[0][1] == one(Hoffman)
+
+        # For zeta(1+s,1), Z_shuffle(T)=T^2/2 and
+        # Z_stuffle(T)=T^2/2-zeta(2)/2.
+        pole11 = mzv_pole_expansion(Index(1, 1); orientation=:right)
+        @test pole11.gamma_weighted[2] == one(Hoffman)
+        @test pole11.zeta_laurent[2][0] == one(Hoffman)
+        @test pole11.zeta_laurent[1][1] == one(Hoffman)
+        @test pole11.zeta_laurent[0][2] == one(Hoffman) // 2
+        @test pole11.zeta_laurent[0][0] ==
+              -(Hoffman(Index(2); orientation=:right) // 2)
+
+        # Reversing the index and changing convention represents the same word.
+        pole_right = mzv_pole_expansion(Index(1, 2); orientation=:right)
+        pole_left = mzv_pole_expansion(Index(2, 1); orientation=:left)
+        @test pole_right.gamma_weighted == pole_left.gamma_weighted
+        @test pole_right.zeta_laurent == pole_left.zeta_laurent
+
+        @test_throws DomainError mzv_pole_expansion([0, 1])
+        @test_throws ArgumentError mzv_pole_expansion(Index(1) + Index(2))
+    end
+end
