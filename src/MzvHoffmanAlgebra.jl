@@ -125,7 +125,7 @@ export stuffle_regularization, shuffle_regularization, stuffle_regularization_po
 
        # relations.jl
 export regularized_double_shuffle_relation, regularized_double_shuffle_relations,
-       sum_formula_relation, sum_formula_relations
+       sum_formula_relation, sum_formula_relations, sum_formula_derivation
 
        # mzv_poles.jl
 export MZVPoleExpansion, mzv_pole_expansion
