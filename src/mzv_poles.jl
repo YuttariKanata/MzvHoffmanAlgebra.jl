@@ -13,8 +13,8 @@
 """
     MZVPoleExpansion
 
-Exact algebraic data for the principal part at s = 0 of a one-variable
-multiple zeta function. With orientation=:right the input tuple is in the
+Exact algebraic data for the Laurent coefficients through the constant
+term at s = 0 of a one-variable multiple zeta function. With orientation=:right the input tuple is in the
 standard order and ζ(k; s) = ζ(k₁+s,k₂,...,kᵣ). With orientation=:left
 the input tuple is reversed relative to standard MZV order, so
 ζ(k; s) = ζ(kᵣ+s,kᵣ₋₁,...,k₁).
@@ -53,8 +53,8 @@ end
 """
     mzv_pole_expansion(index; orientation=:right)
 
-Compute the exact principal-part coefficients at s = 0 for the
-one-variable multiple zeta function associated with index.
+Compute exact Laurent coefficients through the constant term at s = 0
+for the one-variable multiple zeta function associated with index.
 
 The shuffle regularization polynomial is expanded as
 Z_shuffle(T) = sum cⱼ Tʲ/j!; these cⱼ are returned in

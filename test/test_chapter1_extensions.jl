@@ -161,6 +161,7 @@ end
 
         @test hoffman_relation([2]; orientation=:left) == Index(3) - Index(1, 2)
         @test hoffman_relation([2]; orientation=:right) == Index(3) - Index(2, 1)
+        @test length(duality_relations(3; orientation=:left)) == 2
         @test length(hoffman_relations(3; orientation=:left)) == 2
 
         @test ohno_relation([1, 2], 0; orientation=:left) ==
@@ -178,6 +179,9 @@ end
               Index(2, 2) - (3//4) * Index(4)
         @test le_murakami_relation(2, 2; orientation=:right) ==
               Index(2, 2) - (3//4) * Index(4)
+        # At weight 6 and height 3, the only index is (2,2,2).
+        @test le_murakami_relation(3, 3; orientation=:right) ==
+              -Index(2, 2, 2) + (3//16) * Index(6)
         @test length(le_murakami_relations(3)) == 3
         @test_throws ArgumentError le_murakami_relation(2, 3)
     end
@@ -263,9 +267,6 @@ end
                         vcat(rows, [coefficient]), basis
                     )
                     augmented_rank = chapter1_exact_rank(augmented)
-                    if augmented_rank != relation_rank
-                        @info "Normalization relation-space mismatch" orientation weight index=join(k, ",") degree coefficient_weight coefficient relation_rank augmented_rank
-                    end
                     @test augmented_rank == relation_rank
                 end
             end
@@ -291,22 +292,24 @@ end
 
         # The theorem in §1.5.3 identifies the two generated relation spaces.
         # Verify this equivalence over Q for all admissible indices through weight 6.
-        for total_weight in 3:6
+        for orientation in (:left, :right), total_weight in 3:6
             basis = IndexWord[
-                IndexWord(k) for k in MzvHoffmanAlgebra.admissible_indices(total_weight; orientation=:left)
+                IndexWord(k) for k in MzvHoffmanAlgebra.admissible_indices(
+                    total_weight; orientation=orientation
+                )
             ]
             derivation_family = Index[]
             ohno_family = Index[]
             for n in 1:(total_weight - 2)
                 append!(
                     derivation_family,
-                    derivation_relations(total_weight - n, n; orientation=:left)
+                    derivation_relations(total_weight - n, n; orientation=orientation)
                 )
             end
             for increment in 0:(total_weight - 2)
                 append!(
                     ohno_family,
-                    ohno_relations(total_weight - increment, increment; orientation=:left)
+                    ohno_relations(total_weight - increment, increment; orientation=orientation)
                 )
             end
 

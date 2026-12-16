@@ -1,6 +1,6 @@
 #[ relations.jl ]#
 
-# This file defines generators for regularized double-shuffle relations and sum formulas.
+# This file defines classical MZV relations, derivation relations, and sum formulas.
 
 """
 ###################################################################################################
