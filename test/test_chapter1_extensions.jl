@@ -182,6 +182,20 @@ end
         @test_throws ArgumentError le_murakami_relation(2, 3)
     end
 
+    @testset "rho polynomial coefficients" begin
+        rho5 = rho_t(5)
+        coefficient(degree, zetas) = only(
+            value for ((d, a), value) in rho5 if d == degree && a == zetas
+        )
+        @test coefficient(3, [2]) == 10
+        @test coefficient(2, [3]) == -20
+        @test coefficient(1, [4]) == 30
+        @test coefficient(1, [2, 2]) == 15
+        @test coefficient(0, [5]) == -24
+        @test coefficient(0, [2, 3]) == -20
+        @test_throws DomainError rho_t(-1)
+    end
+
     @testset "Chapter 1.4.6: normalization theorem" begin
         # The difference is zero after applying the MZV evaluation map,
         # not as a literal element of the free Hoffman algebra.
@@ -241,7 +255,7 @@ end
                     )
                     augmented_rank = chapter1_exact_rank(augmented)
                     if augmented_rank != relation_rank
-                        @info "Normalization relation-space mismatch" orientation weight k degree coefficient_weight coefficient relation_rank augmented_rank
+                        @info "Normalization relation-space mismatch" orientation weight index=join(k, ",") degree coefficient_weight coefficient relation_rank augmented_rank
                     end
                     @test augmented_rank == relation_rank
                 end

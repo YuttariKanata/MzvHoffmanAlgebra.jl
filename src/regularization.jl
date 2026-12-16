@@ -227,13 +227,30 @@ function sum_combinations(n::Int, k::Int)::Vector{CombSum}
     return results
 end
 
+# Number of distinct orderings of a nondecreasing multiset of zeta indices.
+function _multiset_permutation_count(values::Vector{Int})::BigInt
+    count = factorial(BigInt(length(values)))
+    i = 1
+    while i <= length(values)
+        j = i + 1
+        while j <= length(values) && values[j] == values[i]
+            j += 1
+        end
+        count = div(count, factorial(BigInt(j - i)))
+        i = j
+    end
+    return count
+end
+
 """
     rho_t(m::Int)
 
 Computes the map ρ(T^m) as a dictionary mapping (degree, zeta_indices) to coefficient.
 ρ(e^{Tu}) = A(u)e^{Tu} where A(u) = exp(sum_{n>=2} (-1)^n/n * zeta(n) * u^n).
+The multiplicity of distinct orderings of each zeta-index multiset is included.
 """
 function rho_t(m::Int)::Dict{Tuple{Int, Vector{Int}}, Rational{BigInt}}
+    m >= 0 || throw(DomainError(m, "polynomial degree must be nonnegative"))
     result = Dict{Tuple{Int, Vector{Int}}, Rational{BigInt}}()
     mfact = factorial(BigInt(m))
 
@@ -241,14 +258,15 @@ function rho_t(m::Int)::Dict{Tuple{Int, Vector{Int}}, Rational{BigInt}}
         m_k = mfact // factorial(BigInt(k))
         for cs in sum_combinations(m, k)
             j = m - cs.s
-            
+
             zetas = cs.a
             coeff = m_k // factorial(BigInt(j))
-            
+            coeff *= _multiset_permutation_count(zetas)
+
             for n in zetas
                 coeff *= (-1)^n // n
             end
-            
+
             key = (j, zetas)
             result[key] = get(result, key, 0//1) + coeff
         end
