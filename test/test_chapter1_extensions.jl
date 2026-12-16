@@ -55,16 +55,16 @@
         # For zeta(1+s), both normalizations give T.
         pole1 = mzv_pole_expansion(Index(1); orientation=:right)
         @test pole1.gamma_weighted[1] == one(Index)
-        @test pole1.zeta_laurent[1][0] == one(Hoffman)
-        @test pole1.zeta_laurent[0][1] == one(Hoffman)
+        @test pole1.zeta_laurent[1][0] == one(Index)
+        @test pole1.zeta_laurent[0][1] == one(Index)
 
         # For zeta(1+s,1), Z_shuffle(T)=T^2/2 and
         # Z_stuffle(T)=T^2/2-zeta(2)/2.
         pole11 = mzv_pole_expansion(Index(1, 1); orientation=:right)
-        @test pole11.gamma_weighted[2] == one(Hoffman)
-        @test pole11.zeta_laurent[2][0] == one(Hoffman)
-        @test pole11.zeta_laurent[1][1] == one(Hoffman)
-        @test pole11.zeta_laurent[0][2] == one(Hoffman) // 2
+        @test pole11.gamma_weighted[2] == one(Index)
+        @test pole11.zeta_laurent[2][0] == one(Index)
+        @test pole11.zeta_laurent[1][1] == one(Index)
+        @test pole11.zeta_laurent[0][2] == one(Index) // 2
         @test pole11.zeta_laurent[0][0] ==
               -(Index(2) // 2)
 
