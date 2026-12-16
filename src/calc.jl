@@ -285,10 +285,6 @@ function max_depth(i::Index)
     return m
 end
 
-"""
-Hoffman's relation (k_r >= 2 convention):
-LHS (depth r) - RHS (depth r+1) = 0
-Input: k = (k1, k2, ..., kr) where kr >= 2
 #=
 
 Index(1,1,1,7) + 1/6*Index(3,7) + 1/24*Index(10) - 1/2*Index(1,7,2) + 1/4*Index(2,2,6) + 1/24*Index(4,6) - 1/8*Index(6,4) + 1/2*Index(2,1,7) + 1/2*Index(1,1,8) + 1/6*Index(1,9) + 1/2*Index(1,2,1,6) - 1/2*Index(1,1,6,2) + 1/4*Index(6,2,2) - 1/3*Index(7,3) - 1/4*Index(2,6,2) + 1/4*Index(2,8) + 1/2*Index(1,1,2,6) + 1/6*Index(3,1,6) + 1/6*Index(1,3,6) + Index(1,1,1,1,6) - 1/3*Index(1,6,3) + 1/2*Index(2,1,1,6) + 1/2*Index(1,2,7) - 1/4*Index(8,2)
@@ -451,10 +447,6 @@ function solve_mzv_basis(n::Int)
     return solutions, [admis[b] for b in basis_indices]
 end
 
-"""
-大野の関係式を生成する。
-k: 重さ n-m の許容インデックス (Vector{Int})
-m: 増加させる重さ
 #=
 
     print(mzv(7) - mzv(2,5) - mzv(5,2) - mzv(1,6) - mzv(3,4) - mzv(4,3))

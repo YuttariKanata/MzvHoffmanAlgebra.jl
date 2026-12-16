@@ -1,3 +1,13 @@
+#[ mzv_poles.jl ]#
+
+# This file computes principal-part coefficients of one-variable multiple zeta functions.
+
+"""
+###################################################################################################
+                                      MZV Pole Expansions
+###################################################################################################
+"""
+
 # Principal parts of one-variable multiple zeta functions.
 
 """
