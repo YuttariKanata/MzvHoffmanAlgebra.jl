@@ -239,7 +239,11 @@ end
                     augmented = chapter1_relation_matrix(
                         vcat(rows, [coefficient]), basis
                     )
-                    @test chapter1_exact_rank(augmented) == relation_rank
+                    augmented_rank = chapter1_exact_rank(augmented)
+                    if augmented_rank != relation_rank
+                        @info "Normalization relation-space mismatch" orientation weight k degree coefficient_weight coefficient relation_rank augmented_rank
+                    end
+                    @test augmented_rank == relation_rank
                 end
             end
         end
