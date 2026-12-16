@@ -193,6 +193,15 @@ end
         @test coefficient(1, [2, 2]) == 15
         @test coefficient(0, [5]) == -24
         @test coefficient(0, [2, 3]) == -20
+
+        rho6 = rho_t(6)
+        coefficient6(degree, zetas) = only(
+            value for ((d, a), value) in rho6 if d == degree && a == zetas
+        )
+        @test coefficient6(1, [2, 3]) == -120
+        @test coefficient6(0, [2, 4]) == 90
+        @test coefficient6(0, [3, 3]) == 40
+        @test coefficient6(0, [2, 2, 2]) == 15
         @test_throws DomainError rho_t(-1)
     end
 
