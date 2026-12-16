@@ -51,14 +51,12 @@ update MzvHoffmanAlgebra
 
 ## まず使ってみる
 
-`Index` はインデックスに対応する形式的な多重ゼータ値を表します。たとえば `Index(2, 1)` は、数値として評価された値ではなく、インデックス ((2,1)) に対応する形式元です。
+`Index` はインデックスに対応する形式的な多重ゼータ値を表します。たとえば `Index(2, 1)` は、数値として評価された値ではなく、インデックス $(2,1)$ に対応する形式元です。
 
 ```julia
 using MzvHoffmanAlgebra
 
 z21 = Index(2, 1)
-z3  = Index(3)
-
 # 級数表示に対応するスタッフル積
 stuffle_product(Index(2), Index(3))
 
@@ -77,13 +75,13 @@ Index(h; orientation=:right)
 
 | 数学的な対象 | Julia 型 | 例 |
 | :--- | :--- | :--- |
-| Hoffman 語（(x,y) の語） | `HoffmanWord` | `HoffmanWord(1, 0)` |
+| Hoffman 語（$x,y$ の語） | `HoffmanWord` | `HoffmanWord(1, 0)` |
 | インデックス（正整数の組） | `IndexWord` | `IndexWord(2, 1)` |
 | Hoffman 語の線形結合 | `Hoffman` | `Hoffman(x*y + y*x)` |
 | インデックスの線形結合 | `Index` | `Index(2, 1) - Index(3)` |
 
-- `HoffmanWord` では (x=0, y=1) として語を表します。
-- `IndexWord` は ((k_1,\ldots,k_r)) のような正整数列を表します。
+- `HoffmanWord` では $x=0,\ y=1$ として語を表します。
+- `IndexWord` は $(k_1,\ldots,k_r)$ のような正整数列を表します。
 - `Hoffman` と `Index` は、それぞれの表記による有限線形結合です。
 - 係数には `Rational{BigInt}` を用いるため、有理数の計算で丸め誤差は発生しません。
 
@@ -100,14 +98,14 @@ b = 2 * Index(3) - (3//2) * Index(4)
 
 ## 2. 表記の相互変換と「向き」
 
-Hoffman 代数表記とインデックス表記の対応には、生成元 (z_k) の定義が関係します。本パッケージでは、変換や積の関数に `orientation` を指定して向きを選択します。
+Hoffman 代数表記とインデックス表記の対応には、生成元 $z_k$ の定義が関係します。本パッケージでは、変換や積の関数に `orientation` を指定して向きを選択します。
 
-| 向き | 定義 | (z_2) の Hoffman 表現 | 収束条件 |
+| 向き | 定義 | $z_2$ の Hoffman 表現 | 収束条件 |
 | :--- | :--- | :--- | :--- |
-| `:left`（デフォルト） | (z_k = yx^{k-1}) | `10`（(yx)） | 最後の成分 (k_r>1) |
-| `:right` | (z_k = x^{k-1}y) | `01`（(xy)） | 最初の成分 (k_1>1) |
+| `:left`（デフォルト） | $z_k = yx^{k-1}$ | `10`（$yx$） | 最後の成分 $k_r>1$ |
+| `:right` | $z_k = x^{k-1}y$ | `01`（$xy$） | 最初の成分 $k_1>1$ |
 
-講義録や多くの文献で使われる (z_k=x^{k-1}y) の convention に合わせる場合は、`orientation=:right` を指定してください。
+講義録や多くの文献で使われる $z_k=x^{k-1}y$ の convention に合わせる場合は、`orientation=:right` を指定してください。
 
 ### 変換例
 
@@ -159,22 +157,22 @@ star_stuffle_product(a, b)
 
 ## 4. 正規化（Regularization）
 
-インデックスの端に (1) が現れるなど、通常の級数や反復積分が収束しない場合にも、積の構造と整合する形で正規化を行えます。
+インデックスの端に $1$ が現れるなど、通常の級数や反復積分が収束しない場合にも、積の構造と整合する形で正規化を行えます。
 
 - `shuffle_regularization_polynomial`: シャッフル積に基づく正規化多項式を計算します。
 - `stuffle_regularization_polynomial`: スタッフル積に基づく正規化多項式を計算します。
 - `shuffle_regularization` / `stuffle_regularization`: 正規化多項式の定数項を取り出します。
 
-正規化多項式に現れる (T) は、発散する (zeta(1)) に対応する形式変数です。数値としての値を代入するものではありません。
+正規化多項式に現れる $T$ は、発散する $\zeta(1)$ に対応する形式変数です。数値としての値を代入するものではありません。
 
-### (ρ) 写像
+### $\rho$ 写像
 
 `rho` は、スタッフル正規化とシャッフル正規化を結びつける写像です。母関数による定義
 
-[
+\[
 \rho(e^{Tu})=A(u)e^{Tu},\qquad
 A(u)=\exp\left(\sum_{n\ge 2}\frac{(-1)^n}{n}\zeta(n)u^n\right)
-]
+\]
 
 に従って、多項式を形式的に変換します。
 
@@ -208,7 +206,7 @@ A(u)=\exp\left(\sum_{n\ge 2}\frac{(-1)^n}{n}\zeta(n)u^n\right)
 
 ### 導分
 
-`dell(h, n)` は Hoffman 表記の元 (h) に導分 (∂_n) を作用させます。
+`dell(h, n)` は Hoffman 表記の元 $h$ に導分 $\partial_n$ を作用させます。
 
 ---
 
@@ -218,10 +216,10 @@ A(u)=\exp\left(\sum_{n\ge 2}\frac{(-1)^n}{n}\zeta(n)u^n\right)
 
 | 関数 | 作用 |
 | :--- | :--- |
-| `up(n)` | 先頭成分を (n) 増やす |
-| `down(n)` | 先頭成分を (n) 減らす |
-| `left(n)` | 左端に (1) を (n) 個追加する |
-| `right(n)` | 右端に (1) を (n) 個追加する |
+| `up(n)` | 先頭成分を $n$ 増やす |
+| `down(n)` | 先頭成分を $n$ 減らす |
+| `left(n)` | 左端に $1$ を $n$ 個追加する |
+| `right(n)` | 右端に $1$ を $n$ 個追加する |
 | `minus(n)` | 端の成分を取り除く |
 | `τ` | 双対写像 |
 | `∂(n)` | 導分 |
