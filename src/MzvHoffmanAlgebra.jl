@@ -123,6 +123,13 @@ export shuffle_product, stuffle_product, star_stuffle_product,
        # regularization.jl
 export stuffle_regularization, shuffle_regularization, stuffle_regularization_polynomial, shuffle_regularization_polynomial, rho, rho_t
 
+       # relations.jl
+export regularized_double_shuffle_relation, regularized_double_shuffle_relations,
+       sum_formula_relation, sum_formula_relations
+
+       # mzv_poles.jl
+export MZVPoleExpansion, mzv_pole_expansion
+
        # duals.jl
 export dual, Hoffman_dual, Landen_dual,
        Hoffman_hom, Hoffman_antihom, starword_to_word
@@ -156,6 +163,8 @@ include("accessors.jl")
 include("operators.jl")
 include("interporation.jl")
 include("calc.jl")
+include("relations.jl")
+include("mzv_poles.jl")
 
 
 end
