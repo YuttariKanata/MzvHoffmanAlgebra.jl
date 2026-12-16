@@ -156,3 +156,49 @@ function sum_formula_relations(weight::Int; orientation::Symbol=:right)
         for depth in 1:(weight - 1)
     ]
 end
+
+
+"""
+    sum_formula_derivation(weight, depth; orientation=:right)
+
+Reproduce the algebraic step in Proposition 1.4.25 of the lecture notes.
+
+For k = weight and m = depth, construct the harmonic product
+y^m * x^(k-m-1)y, apply shuffle regularization, and convert the result
+to Index form. The proposition states
+
+(-1)^m reg_shuffle(y^m * x^(k-m-1)y) = S(k,m+1) - S(k,m),
+
+where S(k,r) is the sum of all admissible indices of weight k and depth r.
+
+The returned named tuple contains the harmonic product, its regularization,
+the depth difference, and their formal difference identity, which should
+be zero. The condition k >= m+2 is required. Both index conventions are
+supported; :left is obtained by reversing the Hoffman words.
+"""
+function sum_formula_derivation(weight::Int, depth::Int; orientation::Symbol=:right)
+    _check_index_orientation(orientation)
+    depth >= 1 || throw(DomainError(depth, "depth must be positive"))
+    weight >= depth + 2 ||
+        throw(ArgumentError("Proposition 1.4.25 requires weight >= depth + 2"))
+
+    y_power = Hoffman(Index(ones(Int, depth)); orientation=orientation)
+    zeta_factor = Hoffman(Index(weight - depth); orientation=orientation)
+    harmonic_product = stuffle_product(y_power, zeta_factor; orientation=orientation)
+    regularized = Index(
+        shuffle_regularization(harmonic_product; orientation=orientation);
+        orientation=orientation
+    )
+
+    depth_difference =
+        sum_formula_relation(weight, depth + 1; orientation=orientation) -
+        sum_formula_relation(weight, depth; orientation=orientation)
+    identity = (-1)^depth * regularized - depth_difference
+
+    return (
+        harmonic_product=harmonic_product,
+        regularized=regularized,
+        depth_difference=depth_difference,
+        identity=identity
+    )
+end
