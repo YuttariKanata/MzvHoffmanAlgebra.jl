@@ -3,8 +3,11 @@
 """
     MZVPoleExpansion
 
-Exact algebraic data for the principal part at s = 0 of
-ζ(k; s) = ζ(k₁+s,k₂,...,kᵣ).
+Exact algebraic data for the principal part at s = 0 of a one-variable
+multiple zeta function. With orientation=:right the shifted component is
+the first one, ζ(k; s) = ζ(k₁+s,k₂,...,kᵣ). With orientation=:left the
+reversed convention is used, so the last component is shifted,
+ζ(k; s) = ζ(k₁,...,kᵣ₋₁,kᵣ+s).
 
 - index and orientation: the input index and its encoding convention.
 - gamma_weighted[j]: the Index coefficient cⱼ in
