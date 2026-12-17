@@ -220,25 +220,33 @@ MLV 用の nested Julia module も、公開 API と型境界が固まるまで�
 
 ### 5.1 出力契約
 
-`basis_mod_relations(columns, relations)` と `solve_mzv_basis(weight; orientation)` は、指定した有限次元ベクトル空間を、指定された関係式の張る部分空間で割った形式商を扱う。返り値は `RelationQuotientBasis` とし、次を保持する。
+basis_mod_relations(columns, relations) と solve_mzv_basis(weight; orientation) は、指定した有限次元ベクトル空間を、指定された関係式の張る部分空間で割った形式商を扱う。返り値は RelationQuotientBasis とし、次を保持する。
 
-- `columns`: 入力ベクトル空間の順序付き基底。
-- `pivot_columns` / `free_columns`: 関係式行列の pivot / free 列番号。
-- `pivot_indices` / `basis_indices`: 対応する添字。後者が形式商の基底。
-- `relation_basis`: 関係式行空間の厳密な RREF 基底。
-- `reductions`: 各 pivot 添字を free 添字の Index 線形結合で表す辞書。
-- `rank`: 関係式行空間の QQ 上の次元。
-- `relation_count`: 入力された関係式の個数（零・従属行も含む）。
+- columns: 入力ベクトル空間の順序付き基底。
+- pivot_columns / free_columns: 関係式行列の pivot / free 列番号。
+- pivot_indices / basis_indices: 対応する添字。後者が形式商の基底。
+- relation_basis: 関係式行空間の厳密な RREF 基底。
+- reductions: 各 pivot 添字を free 添字の Index 線形結合で表す辞書。
+- rank: 関係式行空間の QQ 上の次元。
+- quotient_dimension: 自由列数、すなわち形式商の次元。
+- expected_dimension: 比較対象の期待次元。一般の basis_mod_relations では nothing、MZV 用 solve_mzv_basis では Zagier 数列 d_N。
+- dimension_status: :matches（一致）、:under_reduced（商次元が大きく関係式不足）、:over_reduced（商次元が小さく過剰還元の疑い）、または :not_checked。
+- relation_count: 入力された関係式の個数（零・従属行も含む）。
 
-係数は `Rational{BigInt}` で厳密に扱う。分母を行ごとに払って整数行列にし、検証済みの Bareiss 消去を用いる。列空間外の項は射影せず、入力ミス・空間の不一致としてエラーにする。
+係数は Rational{BigInt} で厳密に扱う。分母を行ごとに払って整数行列にし、検証済みの Bareiss 消去を用いる。列空間外の項は射影せず、入力ミス・空間の不一致としてエラーにする。
 
 ### 5.2 数学的な意味
 
-`solve_mzv_basis` は現行の `solve_mzv2` が生成する選択関係式族で割った商を返す。したがって `basis_indices` はその形式商の基底である。関係式族の完全性は、次元比較が `:matches` になるかで診断できるが、各関係式の正当性検証は別途必要である。
+solve_mzv_basis は現行の solve_mzv2 が生成する選択関係式族で割った商を返す。選択関係式がすべて真の MZV 関係式なら、形式商から実際の MZV 空間への全射があるため、その商次元は Zagier 次元 d_N 以上でなければならない。
 
-ザギエ次元公式 (d_0=1,d_1=0,d_2=1,d_N=d_{N-2}+d_{N-3}) は `zagier_dimension` で独立に計算し、`solve_mzv_basis` は各重さで商次元と比較する。商次元が (d_N) より大きい場合は選択関係式族の不足、小さい場合は関係式生成・実装の誤りを疑う。一致は次元に関する整合性検査であって、各関係式そのものの正当性検証を置き換えるものではない。
+zagier_dimension は d_0=1, d_1=0, d_2=1, d_N=d_{N-2}+d_{N-3} を BigInt で独立に計算し、solve_mzv_basis は各重さで quotient_dimension と比較する。
 
-OpenAI の Zagier 定理の形式化と検証状況、既知の還元アルゴリズム、数学的な注意点は [`MZV_BASIS_RESEARCH.md`](MZV_BASIS_RESEARCH.md) に記録する。
+- :matches: quotient_dimension = d_N。すべての入力関係式が正しいなら、選択関係式はこの重さの全 MZV 関係式を張り、basis_indices は実際の MZV 空間の基底になる。
+- :under_reduced: quotient_dimension > d_N。選択関係式族が不足している。
+- :over_reduced: quotient_dimension < d_N。関係式生成・係数・行列実装の誤り、または真でない関係式を含む可能性がある。
+- :not_checked: 一般の basis_mod_relations で期待次元を与えていない。
+
+一致は次元に関する整合性検査であり、各関係式そのものの正当性検証を置き換えるものではない。OpenAI の Zagier 定理の形式化と検証状況、既知の還元アルゴリズム、数学的な注意点は MZV_BASIS_RESEARCH.md に記録する。
 
 ## 6. 実装順序・品質ゲート
 

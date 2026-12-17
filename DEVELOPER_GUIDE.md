@@ -77,11 +77,11 @@ Pkg.test()
 
 ## 7. MZV 基底・関係式商の計算
 
-`basis_mod_relations(columns, relations)` は、指定した `IndexWord` 列空間を、入力された `Index` 関係式の行空間で割った形式商を計算します。返り値は `RelationQuotientBasis` で、列空間、pivot/free 列、独立な関係式基底、pivot 添字の還元式、rank、商次元、入力関係式数を保持します。列空間にない関係式項は黙って捨てず、エラーにします。任意の期待次元を渡した場合は `dimension_status` に一致・関係式不足・過剰還元を記録します。
+basis_mod_relations(columns, relations) は、指定した IndexWord 列空間を、入力された Index 関係式の行空間で割った形式商を計算します。返り値 RelationQuotientBasis は列空間、pivot/free 列、独立な関係式基底、pivot 添字の還元式、rank、商次元、入力関係式数を保持します。列空間にない関係式項は黙って捨てず、エラーにします。expected_dimension を与えた場合は dimension_status に :matches / :under_reduced / :over_reduced を記録します。
 
-`zagier_dimension(weight)` は (d_0=1,d_1=0,d_2=1,d_n=d_{n-2}+d_{n-3}) を `BigInt` で計算します。`
+zagier_dimension(weight) は d_0=1, d_1=0, d_2=1, d_n=d_{n-2}+d_{n-3} を BigInt で計算します。
 
-`solve_mzv_basis(weight; orientation=:left)` は、現行の実験的関係式生成器 `solve_mzv2` が作る関係式族について、この形式商を計算するラッパーです。返る `basis_indices` は「採用した関係式族で割った商空間」の基底です。OpenAI によるザギエ次元公式の証明を基準に、実際の商次元と (d_N) の比較も結果に記録します。詳細な数学的範囲と未解決点は [`MZV_BASIS_RESEARCH.md`](MZV_BASIS_RESEARCH.md) を参照してください。
+solve_mzv_basis(weight; orientation=:left) は、現行の実験的関係式生成器 solve_mzv2 が作る関係式族について、この形式商を計算するラッパーです。返る basis_indices は採用した関係式族で割った商空間の基底です。OpenAI によるザギエ次元公式を基準に、実際の商次元と d_N の比較も結果に記録します。:under_reduced なら関係式族不足、:over_reduced なら誤った関係式や実装の不具合を疑います。:matches かつ採用関係式が正しいなら実際の MZV 基底まで得られています。詳細は MZV_BASIS_RESEARCH.md を参照してください。
 
 ## 8. 第2章を実装するとき
 
