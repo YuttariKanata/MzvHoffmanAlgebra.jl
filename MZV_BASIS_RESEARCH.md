@@ -29,76 +29,96 @@ MZV の関係式は \(\ker(\operatorname{ev}_N)\) に属する。
 
 基底計算で本当に必要なのは、十分な関係式を集めてこの核を捉え、
 商空間 \(V_N/\ker(\operatorname{ev}_N)\) の基底を得ることである。
-ただし、数値的 MZV の全ての線形関係が既知というわけではないので、
-既知の関係式だけで作った商の基底は、ただちに実数 MZV の基底とは呼べない。
+Zagier の次元公式が確立した現在、各重さで選択関係式による商の次元を
+\(d_N\) と比較できる。選択関係式がすべて正しければ、商次元が \(d_N\)
+より大きい場合は関係式不足、等しい場合はその重さの核を捉えたことになる。
+ただし次元一致だけでは入力した各関係式の正当性までは検証できない。
 
 ## 2. 現在の solve_mzv_basis がしていること
 
-この関数は export されていない内部実験コードであり、現状は次の処理をしている。
+solve_mzv_basis は重さ \(N\) の admissible index を列挙し、solve_mzv2(N) が生成する選択関係式の行空間で割った形式商を計算する。現行の戻り値は RelationQuotientBasis であり、単なる \((solutions, basis\_indices)\) のタプルではない。
 
-1. 重さ \(N\) の admissible index を全列挙する。
-2. 深さが大きい順に列を並べる。
-3. solve_mzv2(N) が生成する関係式を行列の行にする。
-4. 有理数上の Gauss–Jordan 消去を行う。
-5. ピボット列に対応する index を、自由列に対応する index の線形結合に置き換え、solutions と basis_indices を返す。
+RelationQuotientBasis は次を保持する。
 
-solve_mzv2 の行は、現状では次の限られた関係式族から作られる。
+- columns: 列空間の順序付き IndexWord 基底。
+- pivot_columns / free_columns: 行列の pivot / free 列番号。
+- pivot_indices / basis_indices: 対応する添字。後者が形式商の基底。
+- relation_basis: 関係式行空間の厳密な RREF 基底。
+- reductions: pivot 添字を free 添字の Index 線形結合に置き換える辞書。
+- rank: 選択関係式行空間の \(\mathbb Q\) 上の次元。
+- relation_count: 入力された関係式の個数。零行・従属行も含む。
+- weight / orientation: 入力空間の重さと添字 convention。
 
-- f(a,b) = shuffle_product(a,b) - stuffle_product(a,b) による積の差。
+一般の列空間と関係式行列には basis_mod_relations(columns, relations) を使う。solve_mzv_basis は solve_mzv2 を呼ぶ MZV 向けラッパーである。orientation=:right の場合は orientation=:left で生成した列と関係式の全添字を反転する。
+
+選択関係式は現在、次の限定された族から生成される。
+
+- \(f(a,b)=\operatorname{shuffle}(a,b)-\operatorname{stuffle}(a,b)\) による積の差。
 - 重さ 1 の factor を使う項（通常の admissible product だけではない境界項を含む）。
 - 左 factor の重さ 2 または 3 の積の差。
 - index と dual index の差。
 
-さらに dell_reduction は、index の順序を使って duality pair の代表を寄せる処理であり、
-dell 導分を適用しているわけではない。
+さらに dell_reduction は、index の順序を使って duality pair の代表を寄せる処理であり、dell 導分を適用しているわけではない。
 
-したがって、この関数が直接計算している対象は
-
+したがって計算対象は
 \[
-V_N/R_N^{\mathrm{selected}}
+V_N/R_N^{\mathrm{selected}},
 \]
+ここで \(R_N^{\mathrm{selected}}\) は上記のコードが採用した関係式の行空間である。返る basis_indices はまずこの形式商の基底である。Zagier 次元との比較が一致し、かつ入力関係式がすべて正しいことが別途確認できれば、実数 MZV の基底にもなる。
 
-である。ここで \(R_N^{\mathrm{selected}}\) は上記のコードが採用した関係式の行空間である。
-選んだ行がすべて正しい MZV 関係式なら、自由列の MZV 値は \(\mathcal Z_N\) を張る。
-しかし、関係式族が \(\ker(\operatorname{ev}_N)\) 全体を張る保証はない。
-その場合、自由列には実際には従属な MZV が残り得る。
+実装では、関係式係数の分母を各行ごとに払って整数行列にし、Bareiss 消去により厳密な RREF を得る。入力関係式に列空間外の添字があればエラーにし、項を黙って落とすことはしない。pivot からの還元式は free_columns に基づいて構成する。
 
-つまり、現在の関数は「採用した関係式族で割った形式商の基底候補」を計算する。
-現状の名前 solve_mzv_basis は強すぎる。今後は
-basis_mod_relations / reduce_mod_relations のような意味を持たせるべきで、
-実数 MZV の基底と主張しない。
 
-さらに、実装上も次の点を区別して検査する必要がある。
+### 2.1 ザギエ次元公式を基準にした実装診断
 
-- solve_mzv_basis 自身は Rational{BigInt} 行列に対する通常の Gauss–Jordan 消去を使う。
-  bareiss_algorithm を使うのは別の実験関数 mzvbasis3 であり、両者は同じ処理ではない。
-- solve_mzv_basis の行列構築では、relation の各項について列辞書に存在する場合だけ係数を加え、
-  存在しない項は get(..., nothing) により黙って無視する。
-  その項が本当にゼロとして消去済みである保証がない限り、これは関係式の切り詰めになり得る。
-  将来の実装では、列空間外の項を見つけたら原則エラーにし、明示的に正当化された射影だけを許す。
-- したがって、PR #12 で検証した Bareiss primitive の正しさは solve_mzv_basis の正しさを保証しない。
-  関係式生成、行列への写像、Gauss–Jordan 消去、pivot からの解の復元を別々に検証する必要がある。
+OpenAI は 2026-12-12 に公開した数学研究 family 382 で Schanuel 予想などとともに MZV のザギエ次元公式を結果として掲げ、独立に検査可能な Lean 形式化を公開した。形式化された admissible index は先頭成分が 2 以上という標準 convention である。このリポジトリの orientation=:left は末尾成分が 2 以上だが、添字の反転で全単射に対応するため、重さ別の次元は同じである。特に `ComparatorChallenges/ZagierMZV.lean` の `zagier_conjecture` は、重さ \(N\) の MZV が張る \(\mathbb Q\)-空間の次元が
+\[
+d_0=1,\quad d_1=0,\quad d_2=1,\quad d_N=d_{N-2}+d_{N-3}\quad(N\ge3)
+\]
+に一致するという、Google DeepMind Formal Conjectures と同じ命題を対象としている。
+
+OpenAI の公式な研究概要 ([openai/math overview](https://github.com/openai/math/blob/main/overview.tex)) は、Schanuel 予想などとともに Zagier の MZV 次元公式を結果として掲げている。Andrew Sutherland (MIT) の 2026-12-14 更新の [検証ページ](https://math.mit.edu/~drew/leopoldt/) では、OpenAI の challenge と解答がビルドされ、ZagierMZV の命題が Google DeepMind の Formal Conjectures と同じであることを確認したうえで、Lean kernel 検査などが pass と報告されている。ただし同ページ自身が注意するように、これは challenge に書かれた形式命題と証明の検査であり、原稿全体の独立査読と同義ではない。本実装はこの公式を MZV の期待次元として採用する。
+
+`zagier_dimension(N)` は漸化式を `BigInt` で計算する。`solve_mzv_basis` の結果には次元予測値・実際の形式商次元・比較状態を保持する。
+
+- `:matches`: 形式商次元が \(d_N\) と一致。
+- `:under_reduced`: 形式商次元が \(d_N\) より大きい。採用した関係式族がまだ不十分。
+- `:over_reduced`: 形式商次元が \(d_N\) より小さい。真の MZV 関係式を超えて消去している可能性があり、関係式生成または実装を要調査。
+- `:not_checked`: 一般の `basis_mod_relations` で期待次元を与えていない。
+
+選択した関係式がすべて正しい MZV 関係式なら、商空間は MZV 空間へ全射するため、その次元は \(d_N\) 以上でなければならない。したがって `:over_reduced` は小さい重さでも見逃してはいけない。逆に `:matches` は次元の整合性を示すが、個々の入力関係式が正しいことを単独で証明するものではない。
+
+重さ 0 は空 index を単位元として含み、\(d_0=1\) と整合させる。重さ 1 は許容 index が存在せず、\(d_1=0\) である。
 
 ## 3. 数学的に確立している範囲と未解決点
 
-### 3.1 Zagier の次元予想
+### 3.1 Zagier の次元公式
 
 \[
 d_0=1,\quad d_1=0,\quad d_2=1,\qquad
-d_N=d_{N-2}+d_{N-3}
+d_N=d_{N-2}+d_{N-3}\quad(N\ge3)
 \]
 
-とする。Zagier 予想は \(\dim_{\mathbb Q}\mathcal Z_N=d_N\) である。
-Deligne–Goncharov と Terasoma により上界
-\(\dim_{\mathbb Q}\mathcal Z_N\le d_N\) は証明済みだが、
-対応する下界、すなわち実数 MZV の必要な線形独立性は未解決である。
+OpenAI が公開した Lean 形式化は、重さ \(N\) の admissible MZV が張る
+\(\mathbb Q\)-ベクトル空間の次元が \(d_N\) に等しいという命題を対象にする。
+MIT の独立検査ページでは、challenge の命題が Formal Conjectures の
+ZagierMZV.zagier_conjecture と一致し、Lean kernel 検査が pass したと報告されている。
+したがって本リポジトリでは、この次元公式を単なる予想値ではなく、
+solve_mzv_basis の検証 target として扱う。
 
-### 3.2 Hoffman の \(\{2,3\}\) 生成系
+従来から知られていた Deligne–Goncharov と Terasoma による上界
+\(\dim_{\mathbb Q}\mathcal Z_N\le d_N\) と合わせると、新しい結果が担うのは
+対応する下界である。なお独立検査ページの検査対象は形式化された challenge
+そのものであり、原稿全体への独立した数学的査読とは区別する。
+
+### 3.2 Hoffman 的 \(\{2,3\}\) 基底
 
 Brown の定理により、すべての MZV は各成分が \(2\) または \(3\) の Hoffman index による
 有理数線形結合で表せる。重さ \(N\) の Hoffman index の個数は \(d_N\) である。
-ただし Brown の定理そのものは、係数を明示計算するアルゴリズムを与えない。
-また、数値的 MZV の独立性を証明したものでもない。
+Zagier の次元公式と合わせると、重さ \(N\) の Hoffman \(\{2,3\}\) index は
+同じ重さの MZV 空間を張るだけでなく、個数が次元と一致するため線形独立でもある。
+従ってそれらは基底をなす。ただし Brown の定理自体は、任意の添字をこの基底へ
+明示的に変換するアルゴリズムを与えるわけではない。
 
 ### 3.3 近年の明示的な還元法
 
@@ -200,9 +220,11 @@ basis_mod_relations のように、どの関係式空間で割ったかを明示
 返り値には pivot/free columns、rank、relation count を保持する。
 これにより「形式的にこの関係式族で割った基底」と「数学的に証明された生成系」を区別する。
 
-## 5. 当面の決定
+## 5. 実装済みの出力契約と当面の決定
 
-1. solve_mzv_basis は experimental internal function として残し、いまの段階で正しさを宣言しない。
+RelationQuotientBasis は形式商のデータを返す。特に reductions[p] は pivot 添字 p を free 添字の厳密な線形結合に置き換える式であり、relation_basis は入力関係式行空間の独立な RREF 基底である。relation_count は入力行数、rank は独立な関係式数を表す。
+
+1. solve_mzv_basis は experimental API として選択関係式族の形式商のみを返し、実数 MZV の完全な基底とは主張しない。
 2. Drop1 は独立パッケージ Drop1.jl を依存として利用し、MzvHoffmanAlgebra.jl には型変換と向きの調整だけを実装する。
 3. Confluence-based Hoffman reduction は別パッケージで理論・表現・係数環・行列アルゴリズムを研究し、成熟後に既存 MZV パッケージへ接続する。
-4. Zagier 次元予想の下界や数値 MZV の線形独立性を、単なる行列 rank の計算結果から主張しない。
+4. Zagier 次元公式は形式商の期待次元として使用する。ただし、商次元の一致だけから入力した各関係式の正当性を主張しない。

@@ -111,3 +111,133 @@
         end
     end
 end
+
+
+@testset "Basis modulo selected MZV relations" begin
+    columns = IndexWord[
+        IndexWord(4),
+        IndexWord(2, 2),
+        IndexWord(1, 3),
+    ]
+    relations = Index[
+        Index(columns[1]) + 2 * Index(columns[2]) + (1 // 2) * Index(columns[3]),
+        2 * Index(columns[1]) + 4 * Index(columns[2]) + Index(columns[3]),
+        Index(columns[2]) - Index(columns[3]),
+    ]
+
+    result = basis_mod_relations(columns, relations; weight=4)
+    @test result.weight == 4
+    @test result.orientation === :left
+    @test result.columns == columns
+    @test result.pivot_columns == [1, 2]
+    @test result.free_columns == [3]
+    @test result.pivot_indices == columns[[1, 2]]
+    @test result.basis_indices == [columns[3]]
+    @test result.rank == 2
+    @test result.quotient_dimension == 1
+    @test result.expected_dimension === nothing
+    @test result.dimension_status === :not_checked
+    @test result.relation_count == 3
+    @test length(result.relation_basis) == 2
+    @test result.relation_basis[1] == Index(columns[1]) + (5 // 2) * Index(columns[3])
+    @test result.relation_basis[2] == Index(columns[2]) - Index(columns[3])
+    @test result.reductions[columns[1]] == -(5 // 2) * Index(columns[3])
+    @test result.reductions[columns[2]] == Index(columns[3])
+
+    checked = basis_mod_relations(
+        columns,
+        relations;
+        weight=4,
+        expected_dimension=1,
+    )
+    @test checked.expected_dimension == 1
+    @test checked.dimension_status === :matches
+
+    under_reduced = basis_mod_relations(
+        columns,
+        Index[];
+        weight=4,
+        expected_dimension=1,
+    )
+    @test under_reduced.quotient_dimension == 3
+    @test under_reduced.dimension_status === :under_reduced
+
+    over_reduced = basis_mod_relations(
+        columns,
+        relations;
+        weight=4,
+        expected_dimension=2,
+    )
+    @test over_reduced.quotient_dimension == 1
+    @test over_reduced.dimension_status === :over_reduced
+
+    @test_throws DomainError basis_mod_relations(
+        columns,
+        relations;
+        expected_dimension=-1,
+    )
+
+    for (pivot, reduction) in result.reductions
+        @test !(pivot in keys(reduction.terms))
+        @test all(word -> word in result.basis_indices, keys(reduction.terms))
+    end
+
+    # The quotient helper must never silently drop terms outside its column space.
+    @test_throws ArgumentError basis_mod_relations(
+        columns,
+        [Index(columns[1]) + Index(1, 1, 2)];
+        weight=4,
+    )
+    @test_throws ArgumentError basis_mod_relations(
+        [columns[1], columns[1]],
+        Index[],
+    )
+    @test_throws ArgumentError basis_mod_relations(
+        columns,
+        Index[];
+        orientation=:invalid,
+    )
+end
+
+@testset "Zagier dimension recurrence" begin
+    expected = BigInt[1, 0, 1, 1, 1, 2, 2, 3, 4, 5, 7, 9, 12, 16, 21]
+    @test [zagier_dimension(weight) for weight in 0:14] == expected
+    @test_throws DomainError zagier_dimension(-1)
+end
+
+@testset "solve_mzv_basis returns a relation-quotient result" begin
+    left = solve_mzv_basis(4)
+    right = solve_mzv_basis(4; orientation=:right)
+
+    @test left isa RelationQuotientBasis
+    @test left.weight == right.weight == 4
+    @test left.orientation === :left
+    @test right.orientation === :right
+    @test left.rank == right.rank
+    @test left.quotient_dimension == right.quotient_dimension
+    @test left.expected_dimension == right.expected_dimension == zagier_dimension(4)
+    @test left.dimension_status === right.dimension_status === :matches
+    @test left.relation_count == right.relation_count
+    @test Set(Tuple.(right.columns)) == Set(reverse.(Tuple.(left.columns)))
+    @test length(left.basis_indices) == length(left.columns) - left.rank
+    @test length(right.basis_indices) == length(right.columns) - right.rank
+
+    weight_zero = solve_mzv_basis(0)
+    weight_one = solve_mzv_basis(1)
+    @test weight_zero.rank == 0
+    @test weight_zero.basis_indices == [IndexWord()]
+    @test weight_zero.expected_dimension == 1
+    @test weight_zero.dimension_status === :matches
+    @test isempty(weight_one.basis_indices)
+    @test weight_one.expected_dimension == 0
+    @test weight_one.dimension_status === :matches
+
+    # Every selected relation must be compatible with the now-established
+    # Zagier dimension: a smaller quotient would contradict the theorem.
+    small_weights = [solve_mzv_basis(weight) for weight in 2:7]
+    @test all(result -> result.dimension_status === :matches, small_weights[1:3])
+    @test all(result -> result.dimension_status !== :over_reduced, small_weights)
+    @test all(result -> result.quotient_dimension >= result.expected_dimension, small_weights)
+    @test_throws DomainError solve_mzv_basis(-1)
+    @test_throws ArgumentError solve_mzv_basis(4; orientation=:invalid)
+end
