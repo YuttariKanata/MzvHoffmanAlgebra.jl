@@ -112,8 +112,8 @@ k_1 \ge 2 \quad\text{または}\quad (k_1=1 \text{ かつ } a_1\ne 0 \pmod M)
 - `stuffle_product(a, b)`: colored index の quasi-shuffle 積。二つの成分を merge するときは
   `(k,a) \circ (l,b) = (k+l, a+b \bmod M)` とする。
 
-したがって、shuffle 用・stuffle 用に `ShuffleExpr` / `HarmonicExpr` のような
-別の数学的表現型を作らない。二つの積は同じ線形空間上の別操作である。
+したがって、shuffle 用・stuffle 用に別々の数学的表現型を作らない。
+二つの積は同じ線形空間上の別操作である。
 `star_stuffle_product` は、通常の stuffle とは別の既存 API と整合する定義を
 colored の文脈でも必要に応じて追加するが、基礎の二積と意味を曖昧にしない。
 
