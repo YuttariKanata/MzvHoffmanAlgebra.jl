@@ -2,17 +2,15 @@
     drop1_reduce(word::IndexWord; orientation=:left, kwargs...)
     drop1_reduce(index::Index; orientation=:left, kwargs...)
 
-Apply the Drop1 expansion to an admissible index or an Index-linear
-combination. The result is an exact Index whose non-unit terms have all
-entries at least 2.
+Drop1 による添字還元を行います。入力は admissible な IndexWord、または IndexWord の有限線形結合 Index です。
+出力は Index で、空語を除く各出力添字の全成分が 2 以上になります。係数は Rational{BigInt} で保持されます。
 
-orientation=:left uses z_k = y*x^(k-1) and requires the last entry to be
-at least 2. orientation=:right uses z_k = x^(k-1)*y; the index is reversed
-before and after calling Drop1.
+orientation=:left では最後の成分が 2 以上であること、:right では最初の成分が 2 以上であることを要求します。
+:right の場合は内部で添字を反転して Drop1 を適用し、結果を再び反転します。
 
-The keyword options coefficient_backend, solver_backend,
-determinize_backend, and minimize_trie are forwarded to Drop1.drop1.
-The result remains an exact Index with Rational{BigInt} coefficients.
+coefficient_backend、solver_backend、determinize_backend、minimize_trie は依存パッケージ Drop1.drop1 に転送されます。
+既定値はそれぞれ :auto、:reverse_trie、:spa、true です。Index 入力の線形結合には各単項式へ作用させ、
+元の係数を保ったまま結果を合算します。
 """
 function drop1_reduce(
     word::IndexWord;

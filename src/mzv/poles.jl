@@ -13,21 +13,17 @@
 """
     MZVPoleExpansion
 
-Exact algebraic data for the Laurent coefficients through the constant
-term at s = 0 of a one-variable multiple zeta function. With orientation=:right the input tuple is in the
-standard order and ζ(k; s) = ζ(k₁+s,k₂,...,kᵣ). With orientation=:left
-the input tuple is reversed relative to standard MZV order, so
-ζ(k; s) = ζ(kᵣ+s,kᵣ₋₁,...,k₁).
+一変数多重ゼータ関数の s=0 近傍における Laurent 展開係数を、Index の厳密な形式係数として保持します。
+数値的な Euler 定数は代入せず、形式変数として扱います。
 
-- index and orientation: the input index and its encoding convention.
-- gamma_weighted[j]: the Index coefficient cⱼ in
-  Γ(1+s)ζ(k;s) = sum cⱼ s⁻ʲ + O(s).
-- zeta_laurent[j][r]: the Index coefficient of γʳ in bⱼ, where
-  ζ(k;s) = sum bⱼ s⁻ʲ + O(s) and γ is Euler's constant.
+主なフィールド:
+- index, orientation: 入力添字と規約。
+- gamma_weighted[j]: Γ(1+s)ζ(k;s) の s^{-j} の係数 c_j。
+- zeta_laurent[j][r]: ζ(k;s) の s^{-j} の係数 b_j に現れる Euler 定数 γ の r 乗の係数。
+  すなわち b_j = Σ_r γ^r zeta_laurent[j][r] です。
 
-Thus bⱼ = sumᵣ γʳ zeta_laurent[j][r]. Missing dictionary entries mean
-zero. Coefficients use the same Index convention as the input.
-Euler's constant is kept as a formal scalar, not numerically approximated.
+辞書にキーがない次数の係数は 0 です。係数 Index は入力 index と同じ orientation で表現されます。
+:right では通常の順序で ζ(k;s)=ζ(k₁+s,k₂,…,kᵣ)、:left では反転規約で ζ(k;s)=ζ(kᵣ+s,kᵣ₋₁,…,k₁) を表します。
 """
 struct MZVPoleExpansion
     index::IndexWord
@@ -51,23 +47,18 @@ function _pole_index_word(index::Index)
 end
 
 """
-    mzv_pole_expansion(index; orientation=:right)
+    mzv_pole_expansion(index; orientation=:right) -> MZVPoleExpansion
 
-Compute exact Laurent coefficients through the constant term at s = 0
-for the one-variable multiple zeta function associated with index.
+入力 index に対応する一変数多重ゼータ関数の s=0 における Laurent 係数を、
+極の項から定数項まで厳密に計算します。入力は Index、IndexWord、または整数ベクトルです。
 
-The shuffle regularization polynomial is expanded as
-Z_shuffle(T) = sum cⱼ Tʲ/j!; these cⱼ are returned in
-gamma_weighted. The stuffle polynomial is expanded around T = γ as
-Z_stuffle(T) = sum bⱼ (T-γ)ʲ/j!; zeta_laurent stores the coefficients of
-each power of Euler's constant in the bⱼ.
+shuffle 正規化多項式 Z_shuffle(T)=Σ c_j T^j/j! の係数 c_j は gamma_weighted に格納します。
+stuffle 正規化多項式を T=γ のまわりで展開した係数は zeta_laurent に格納します。
+返り値は MZVPoleExpansion です。
 
-The calculation is exact in the formal Index algebra. It does not perform
-analytic continuation or numerical evaluation of the multiple zeta function.
-The default :right convention agrees with the lecture notes'
-zₖ = x^(k-1)y and shifts the first index. With :left, the package uses
-the reversed index convention and shifts the last index; reverse a
-conventional index before passing it.
+この計算は形式的な Index 代数上で厳密に行われ、解析接続や数値評価を実行するものではありません。
+既定値 :right は講義録の zₖ=x^{k-1}y の順序で、先頭成分をシフトします。
+:left では反転された添字規約を用い、最後の成分をシフトします。
 """
 function mzv_pole_expansion(index::Union{Index,IndexWord}; orientation::Symbol=:right)
     _check_index_orientation(orientation)

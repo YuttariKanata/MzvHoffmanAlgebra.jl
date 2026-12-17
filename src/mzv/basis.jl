@@ -369,24 +369,24 @@ end
 """
     RelationQuotientBasis
 
-Exact description of the quotient of a finite IndexWord vector space by a
-selected span of Index relations.
+有限次元の IndexWord ベクトル空間を、選択した Index 関係式の張る部分空間で割った
+形式商の情報を保持する構造体です。
 
-Fields:
-- columns: ordered ambient basis of the input vector space.
-- pivot_columns, free_columns: 1-based column positions in columns.
-- pivot_indices, basis_indices: the corresponding words.
-- relation_basis: an exact RREF basis of the selected relation subspace.
-- reductions: each pivot word expressed as a linear combination of free words.
-- rank: dimension of the selected relation subspace over QQ.
-- quotient_dimension: number of free columns.
-- expected_dimension: optional target dimension supplied by the caller.
-- dimension_status: not_checked, matches, under_reduced, or over_reduced.
-- relation_count: number of input relations, including zero/dependent rows.
-- weight, orientation: optional weight and index-convention metadata.
+主なフィールド:
+- columns: 入力した順序付き ambient basis。
+- pivot_columns, free_columns: columns における 1 始まりの pivot / free 列番号。
+- pivot_indices, basis_indices: pivot / free 列に対応する IndexWord。
+- relation_basis: 関係式部分空間の厳密な RREF 基底。
+- reductions: 各 pivot 添字を free 添字の線形結合で表す Dict。
+- rank: 関係式部分空間の有理数上の次元。
+- quotient_dimension: 形式商の次元（free 列数）。
+- expected_dimension: 比較用の期待次元。未指定なら nothing。
+- dimension_status: :not_checked、:matches、:under_reduced、:over_reduced のいずれか。
+- relation_count: 入力関係式数（零・従属行も含む）。
+- weight, orientation: 任意の重さ・添字規約の情報。
 
-This is a basis of a formal quotient by the supplied relations. It does not
-assert that the supplied relations span every relation among numerical MZVs.
+この構造体が表すのは、**与えられた関係式で割った形式商**です。入力関係式が数値 MZV の全関係式を張ることを
+主張するものではなく、実際の MZV 空間の基底だと結論するには、各関係式の正当性と完全性を別途確認する必要があります。
 """
 struct RelationQuotientBasis
     columns::Vector{IndexWord}

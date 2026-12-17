@@ -9,10 +9,11 @@
 """
 
 """
-    Hoffman_hom(w::HoffmanWord, image::Vector{Hoffman}) -> Hoffman
+    Hoffman_hom(word::HoffmanWord, image::Vector{Hoffman}) -> Hoffman
 
-Computes the image of a Hoffman word `w` under a homomorphism determined by `image`.
-`image[1]` corresponds to the image of `x` (0), and `image[2]` to `y` (1).
+Hoffman 語に代数準同型を適用します。image[1] は生成元 x（内部表現 0）の像、
+image[2] は生成元 y（内部表現 1）の像です。語の各文字を対応する像で置き換え、
+順序を保って積を取り、Hoffman の線形結合を返します。image は2要素で指定してください。
 """
 function Hoffman_hom(w::HoffmanWord, image::Vector{Hoffman})::Hoffman
     s = one(Hoffman)
@@ -24,10 +25,10 @@ function Hoffman_hom(w::HoffmanWord, image::Vector{Hoffman})::Hoffman
 end
 
 """
-    Hoffman_antihom(w::HoffmanWord, image::Vector{Hoffman}) -> Hoffman
+    Hoffman_antihom(word::HoffmanWord, image::Vector{Hoffman}) -> Hoffman
 
-Computes the image of a Hoffman word `w` under an anti-homomorphism determined by `image`.
-Reverses the order of multiplication.
+Hoffman 語に反準同型を適用します。image[1] と image[2] はそれぞれ x と y の像です。
+通常の準同型とは異なり、積の順序を反転して像を掛け合わせます。返り値は Hoffman の線形結合です。
 """
 function Hoffman_antihom(w::HoffmanWord, image::Vector{Hoffman})::Hoffman
     s = one(Hoffman)
