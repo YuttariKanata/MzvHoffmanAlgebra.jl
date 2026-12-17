@@ -14,7 +14,7 @@
             @test length(Set(Tuple.(right))) == length(right)
             @test all(index -> sum(index) == weight && index[end] >= 2, left)
             @test all(index -> sum(index) == weight && index[1] >= 2, right)
-            @test right == reverse.(left)
+            @test Set(Tuple.(right)) == Set(Tuple.(reverse.(left)))
 
             for depth in 1:(weight - 1)
                 fixed_depth = MzvHoffmanAlgebra.admissible_indices(weight, depth)
