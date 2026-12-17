@@ -6,7 +6,7 @@
 
 ## インストール
 
-Julia REPL のパッケージモード（`）で実行します。
+Julia REPL で `]` を押してパッケージモードに入り、次を実行します。
 
 ```julia
 add https://github.com/YuttariKanata/MzvHoffmanAlgebra.jl
