@@ -97,7 +97,7 @@ colored type、二種類の積、累積色写像、有限複シャッフル関�
 
 基本形は次のとおりです。
 
-```julia
+````julia
 """
     my_function(index; orientation=:left)
 
@@ -118,7 +118,7 @@ my_function(Index(2, 1))
 function my_function(index::Index; orientation::Symbol=:left)
     # implementation
 end
-```
+````
 
 API として公開する関数・型は、`src/MzvHoffmanAlgebra.jl` の `export` に追加します。docstring だけを書いても export されない限り利用者向け API にはなりません。逆に、内部専用の関数は原則 export せず、必要なら内部 docstring のみを付けます。
 
