@@ -63,9 +63,12 @@ end
 weight = n の許容インデックス（最後 ≥ 2）をすべて返す
 """
 function admissible_indices(n::Int; orientation::Symbol=:left)::Vector{Vector{Int}}
-    # n=1 の場合は空集合（許容インデックスは存在しない）
+    orientation in (:left, :right) ||
+        throw(ArgumentError("orientation must be :left or :right"))
+
+    # n ≤ 1 の場合は許容インデックスが存在しない
     n > 1 || return Vector{Vector{Int}}()
-    
+
     # 重さ n-1 の全組成の個数は 2^(n-2)
     num_indices = 1 << (n - 2)
     result = Vector{Vector{Int}}(undef, num_indices)
