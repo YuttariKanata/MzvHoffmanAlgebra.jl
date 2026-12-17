@@ -71,7 +71,7 @@ Index(h; orientation=:right)
 
 ## Drop1 による添字還元
 
-[Drop1.jl](https://github.com/YuttariKanata/Drop1) を利用して、許容添字を全成分が2以上の添字の整数係数線形結合へ還元できます。
+[Drop1.jl](https://github.com/YuttariKanata/Drop1.jl) (SHA-1-compatible distribution) を利用して、許容添字を全成分が2以上の添字の整数係数線形結合へ還元できます。
 
 ```julia
 drop1_reduce(Index(1, 3))
