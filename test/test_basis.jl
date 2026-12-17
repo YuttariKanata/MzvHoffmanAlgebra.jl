@@ -153,6 +153,24 @@ end
     @test checked.expected_dimension == 1
     @test checked.dimension_status === :matches
 
+    under_reduced = basis_mod_relations(
+        columns,
+        Index[];
+        weight=4,
+        expected_dimension=1,
+    )
+    @test under_reduced.quotient_dimension == 3
+    @test under_reduced.dimension_status === :under_reduced
+
+    over_reduced = basis_mod_relations(
+        columns,
+        relations;
+        weight=4,
+        expected_dimension=2,
+    )
+    @test over_reduced.quotient_dimension == 1
+    @test over_reduced.dimension_status === :over_reduced
+
     @test_throws DomainError basis_mod_relations(
         columns,
         relations;
@@ -217,6 +235,7 @@ end
     # Every selected relation must be compatible with the now-established
     # Zagier dimension: a smaller quotient would contradict the theorem.
     small_weights = [solve_mzv_basis(weight) for weight in 2:7]
+    @test all(result -> result.dimension_status === :matches, small_weights[1:3])
     @test all(result -> result.dimension_status !== :over_reduced, small_weights)
     @test all(result -> result.quotient_dimension >= result.expected_dimension, small_weights)
     @test_throws DomainError solve_mzv_basis(-1)

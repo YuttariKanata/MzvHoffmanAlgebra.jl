@@ -71,7 +71,7 @@ V_N/R_N^{\mathrm{selected}},
 
 ### 2.1 ザギエ次元公式を基準にした実装診断
 
-OpenAI は 2026-12-12 に公開した数学研究 family 382 で Schanuel 予想などとともに MZV のザギエ次元公式を結果として掲げ、独立に検査可能な Lean 形式化を公開した。特に `ComparatorChallenges/ZagierMZV.lean` の `zagier_conjecture` は、重さ \(N\) の MZV が張る \(\mathbb Q\)-空間の次元が
+OpenAI は 2026-12-12 に公開した数学研究 family 382 で Schanuel 予想などとともに MZV のザギエ次元公式を結果として掲げ、独立に検査可能な Lean 形式化を公開した。形式化された admissible index は先頭成分が 2 以上という標準 convention である。このリポジトリの orientation=:left は末尾成分が 2 以上だが、添字の反転で全単射に対応するため、重さ別の次元は同じである。特に `ComparatorChallenges/ZagierMZV.lean` の `zagier_conjecture` は、重さ \(N\) の MZV が張る \(\mathbb Q\)-空間の次元が
 \[
 d_0=1,\quad d_1=0,\quad d_2=1,\quad d_N=d_{N-2}+d_{N-3}\quad(N\ge3)
 \]
@@ -227,4 +227,4 @@ RelationQuotientBasis は形式商のデータを返す。特に reductions[p] �
 1. solve_mzv_basis は experimental API として選択関係式族の形式商のみを返し、実数 MZV の完全な基底とは主張しない。
 2. Drop1 は独立パッケージ Drop1.jl を依存として利用し、MzvHoffmanAlgebra.jl には型変換と向きの調整だけを実装する。
 3. Confluence-based Hoffman reduction は別パッケージで理論・表現・係数環・行列アルゴリズムを研究し、成熟後に既存 MZV パッケージへ接続する。
-4. Zagier 次元予想の下界や数値 MZV の線形独立性を、単なる行列 rank の計算結果から主張しない。
+4. Zagier 次元公式は形式商の期待次元として使用する。ただし、商次元の一致だけから入力した各関係式の正当性を主張しない。
