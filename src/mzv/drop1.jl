@@ -29,6 +29,10 @@ function drop1_reduce(
     all(>(0), word.t) ||
         throw(DomainError(word, "index entries must be positive"))
 
+    weight = sum(BigInt, word.t)
+    weight <= typemax(Int) ||
+        throw(ArgumentError("index weight exceeds the Int range supported by IndexWord"))
+
     if orientation === :left
         last(word) >= 2 ||
             throw(DomainError(word, "left-oriented indices must end in an entry >= 2"))
