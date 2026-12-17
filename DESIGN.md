@@ -97,9 +97,9 @@ MLV 専用の多項式型は作らない。
 講義録の標準的な index 規約では、非空語 `(k_1,...,k_r; a_1,...,a_r)` の
 許容条件を
 
-[
+\[
 k_1 \ge 2 \quad\text{または}\quad (k_1=1 \text{ かつ } a_1\ne 0 \pmod M)
-]
+\]
 
 とする。空語は単位元として許す。
 通常 MZV の `is_admissible` と MLV の条件を混同せず、実装時には講義録の語順と
@@ -122,12 +122,12 @@ colored の文脈でも必要に応じて追加するが、基礎の二積と意
 
 色の累積和写像 `I` を単項式に定義する。
 
-[
+\[
 I(k_1,\ldots,k_r; a_1,\ldots,a_r)
 =
 (k_1,\ldots,k_r;
  a_1, a_1+a_2,\ldots,a_1+\cdots+a_r) \pmod M.
-]
+\]
 
 逆写像には差分色
 `(b_1,b_2-b_1,...,b_r-b_{r-1}) mod M` を用いる。
@@ -144,11 +144,11 @@ I(a) \shuffle I(b) - I(a * b)
 この関係式は形式的な `ColoredIndex{M}` の線形結合であり、数値的な L 値を
 評価した結果ではない。
 
-### 3.6 (A_0) と (A_1)
+### 3.6 $A_0$ と $A_1$
 
-許容部分空間 (A_0) は colored word 空間 (A_1) の部分空間として扱う。
+許容部分空間 $A_0$ は colored word 空間 $A_1$ の部分空間として扱う。
 別のストレージ型を増やさず、`is_admissible` などの述語で判定する。
-colored index word は (A_1) の語を一意に記録できるため、
+colored index word は $A_1$ の語を一意に記録できるため、
 `ColoredHoffmanWord` のような第二の語型は導入しない。
 
 ### 3.7 正規化・導分・極
@@ -239,7 +239,7 @@ MLV 用の nested Julia module も、公開 API と型境界が固まるまで�
 - `ColoredIndexWord{M}` と `ColoredIndex{M}` を追加する。
 - canonicalization、空語、level ごとの型安全性、零元・単位元・加法をテストする。
 - shuffle/stuffle の色 merge 規則を独立な低重さ列挙と比較する。
-- `I) と逆写像が相互に逆であることを全ての小さい色列で検証する。
+- `I` と逆写像が相互に逆であることを全ての小さい色列で検証する。
 
 ### Stage D — 有限複シャッフルと第2章後半
 
