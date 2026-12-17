@@ -10,6 +10,7 @@ DocMeta.setdocmeta!(
 
 makedocs(;
     modules=[MzvHoffmanAlgebra],
+    checkdocs=:exports,
     authors="MzvHoffmanAlgebra.jl contributors",
     sitename="MzvHoffmanAlgebra.jl",
     format=Documenter.HTML(;
