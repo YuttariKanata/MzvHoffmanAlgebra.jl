@@ -136,9 +136,9 @@ API 名は `cumulative_colors`（または `I_map`）と
 
 二つの入力から得る有限複シャッフル関係式は、colored vector space の元として
 
-[
+\[
 I(a) \shuffle I(b) - I(a * b)
-]
+\]
 
 を返す。ここで `*` は colored stuffle 積である。
 この関係式は形式的な `ColoredIndex{M}` の線形結合であり、数値的な L 値を
