@@ -12,6 +12,15 @@ CurrentModule = MzvHoffmanAlgebra
 Modules = [MzvHoffmanAlgebra]
 Public = true
 Private = false
+Order = [:constant]
+```
+
+## 型
+
+```@autodocs
+Modules = [MzvHoffmanAlgebra]
+Public = true
+Private = false
 Order = [:type]
 ```
 
