@@ -12,6 +12,7 @@ module MzvHoffmanAlgebra
 
 using REPL
 using Dates
+import Drop1
 
 
 # モジュールのメインコンテンツ...
@@ -127,6 +128,9 @@ export MZVPoleExpansion, mzv_pole_expansion
 export dual, Hoffman_dual, Landen_dual,
        Hoffman_hom, Hoffman_antihom, starword_to_word
 
+       # mzv/drop1.jl
+export drop1_reduce
+
        # mzv/derivations.jl
 export dell, Hoffman_derivation
 
@@ -151,6 +155,7 @@ include("algebra/monomials.jl")
 include("mzv/products.jl")
 include("mzv/regularization.jl")
 include("mzv/duality.jl")
+include("mzv/drop1.jl")
 include("mzv/derivations.jl")
 include("core/accessors.jl")
 include("mzv/operators.jl")

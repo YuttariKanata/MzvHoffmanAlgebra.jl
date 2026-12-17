@@ -69,6 +69,22 @@ Index(h; orientation=:right)
 
 ---
 
+## Drop1 による添字還元
+
+[Drop1.jl](https://github.com/YuttariKanata/Drop1.jl) (SHA-1-compatible distribution) を利用して、許容添字を全成分が2以上の添字の整数係数線形結合へ還元できます。
+
+```julia
+drop1_reduce(Index(1, 3))
+# Index(4) - Index(2, 2)
+
+drop1_reduce(Index(3, 1); orientation=:right)
+# 同じ MZV を :right convention で表した入力
+```
+
+`drop1_reduce` は `IndexWord` と `Index` の両方を受け取り、`Index` の線形結合にも係数を保ったまま作用します。係数は `Rational{BigInt}` で厳密に保持されます。数値評価は行いません。
+
+`orientation=:left` は末尾が2以上、`orientation=:right` は先頭が2以上の添字を受け付けます。Drop1 本体の計算オプションとして `coefficient_backend`、`solver_backend`、`determinize_backend`、`minimize_trie` を指定できます。
+
 ## 1. 基本的な表現
 
 本パッケージでは、多重ゼータ値を主に **Hoffman 表記** と **インデックス表記** の2通りで扱います。
