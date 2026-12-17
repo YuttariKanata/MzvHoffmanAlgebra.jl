@@ -130,7 +130,7 @@ export dual, Hoffman_dual, Landen_dual,
 
        # mzv/drop1.jl
 export drop1_reduce
-export RelationQuotientBasis, basis_mod_relations, solve_mzv_basis
+export RelationQuotientBasis, basis_mod_relations, solve_mzv_basis, zagier_dimension
 
        # mzv/derivations.jl
 export dell, Hoffman_derivation

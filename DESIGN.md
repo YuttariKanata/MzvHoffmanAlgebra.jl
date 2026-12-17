@@ -236,7 +236,9 @@ MLV 用の nested Julia module も、公開 API と型境界が固まるまで�
 
 `solve_mzv_basis` は現行の `solve_mzv2` が生成する選択関係式族で割った商を返す。したがって `basis_indices` はその形式商の基底であり、実数 MZV の完全な基底を意味しない。関係式族の完全性や Zagier 次元予想の下界を、この計算結果だけから主張しない。
 
-現行の選択関係式・既知の還元アルゴリズム・数学的な未解決点は [`MZV_BASIS_RESEARCH.md`](MZV_BASIS_RESEARCH.md) に記録する。
+ザギエ次元公式 (d_0=1,d_1=0,d_2=1,d_N=d_{N-2}+d_{N-3}) は `zagier_dimension` で独立に計算し、`solve_mzv_basis` は各重さで商次元と比較する。商次元が (d_N) より大きい場合は選択関係式族の不足、小さい場合は関係式生成・実装の誤りを疑う。一致は次元に関する必要な整合性検査であって、各関係式そのものの正当性検証を置き換えるものではない。
+
+OpenAI の Zagier 定理の形式化と検証状況、既知の還元アルゴリズム、数学的な注意点は [`MZV_BASIS_RESEARCH.md`](MZV_BASIS_RESEARCH.md) に記録する。
 
 ## 6. 実装順序・品質ゲート
 

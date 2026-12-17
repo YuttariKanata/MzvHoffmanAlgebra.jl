@@ -66,6 +66,28 @@ V_N/R_N^{\mathrm{selected}},
 
 実装では、関係式係数の分母を各行ごとに払って整数行列にし、Bareiss 消去により厳密な RREF を得る。入力関係式に列空間外の添字があればエラーにし、項を黙って落とすことはしない。pivot からの還元式は free_columns に基づいて構成する。
 
+
+### 2.1 ザギエ次元公式を基準にした実装診断
+
+OpenAI は 2026-12-12 に公開した数学研究 family 382 で Schanuel 予想などとともに MZV のザギエ次元公式を結果として掲げ、独立に検査可能な Lean 形式化を公開した。特に \`ComparatorChallenges/ZagierMZV.lean\` の \`zagier_conjecture\` は、重さ \(N\) の MZV が張る \(\mathbb Q\)-空間の次元が
+\[
+d_0=1,\quad d_1=0,\quad d_2=1,\quad d_N=d_{N-2}+d_{N-3}\quad(N\ge3)
+\]
+に一致するという、Google DeepMind Formal Conjectures と同じ命題を対象としている。
+
+Andrew Sutherland (MIT) の 2026-12-14 更新の検証ページでは、OpenAI の challenge と解答がビルドされ、ZagierMZV の比較・Lean kernel 検査などが pass と報告されている。ただしページ自身が注意するように、これは challenge に書かれた形式命題と証明の検査であり、原稿の全解釈を独立査読したことと同義ではない。本実装はこの公式を MZV の期待次元として採用する。
+
+\`zagier_dimension(N)\` は漸化式を \`BigInt\` で計算する。\`solve_mzv_basis\` の結果には次元予測値・実際の形式商次元・比較状態を保持する。
+
+- \`:matches\`: 形式商次元が \(d_N\) と一致。
+- \`:under_reduced\`: 形式商次元が \(d_N\) より大きい。採用した関係式族がまだ不十分。
+- \`:over_reduced\`: 形式商次元が \(d_N\) より小さい。真の MZV 関係式を超えて消去している可能性があり、関係式生成または実装を要調査。
+- \`:not_checked\`: 一般の \`basis_mod_relations\` で期待次元を与えていない。
+
+選択した関係式がすべて正しい MZV 関係式なら、商空間は MZV 空間へ全射するため、その次元は \(d_N\) 以上でなければならない。したがって \`:over_reduced\` は小さい重さでも見逃してはいけない。逆に \`:matches\` は次元の整合性を示すが、個々の入力関係式が正しいことを単独で証明するものではない。
+
+重さ 0 は空 index を単位元として含み、\(d_0=1\) と整合させる。重さ 1 は許容 index が存在せず、\(d_1=0\) である。
+
 ## 3. 数学的に確立している範囲と未解決点
 
 ### 3.1 Zagier の次元予想
