@@ -10,7 +10,7 @@ Pkg = "44cfe95a-1eb2-52ea-b672-e2afdf69b78f"
 REPL = "3fa0cd96-eef1-5676-8a61-b3b8758bbffb"
 
 [sources]
-Drop1 = {url = "https://github.com/YuttariKanata/Drop1.jl", rev = "main"}
+Drop1 = {url = "https://github.com/YuttariKanata/Drop1.jl", rev = "a602f9d5e676c273a408b4075031f8deb38335eb"}
 
 [compat]
 Dates = "1.11.0"
