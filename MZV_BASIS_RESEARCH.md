@@ -34,50 +34,37 @@ MZV の関係式は \(\ker(\operatorname{ev}_N)\) に属する。
 
 ## 2. 現在の solve_mzv_basis がしていること
 
-この関数は export されていない内部実験コードであり、現状は次の処理をしている。
+`solve_mzv_basis` は重さ (N) の admissible index を列挙し、`solve_mzv2(N)` が生成する選択関係式の行空間で割った形式商を計算する。現行の戻り値は `RelationQuotientBasis` であり、単なる `(solutions, basis_indices)` のタプルではない。
 
-1. 重さ \(N\) の admissible index を全列挙する。
-2. 深さが大きい順に列を並べる。
-3. solve_mzv2(N) が生成する関係式を行列の行にする。
-4. 有理数上の Gauss–Jordan 消去を行う。
-5. ピボット列に対応する index を、自由列に対応する index の線形結合に置き換え、solutions と basis_indices を返す。
+`RelationQuotientBasis` は次を保持する。
 
-solve_mzv2 の行は、現状では次の限られた関係式族から作られる。
+- `columns`: 列空間の順序付き `IndexWord` 基底。
+- `pivot_columns` / `free_columns`: 行列の pivot / free 列番号。
+- `pivot_indices` / `basis_indices`: 対応する添字。後者が形式商の基底。
+- `relation_basis`: 関係式行空間の厳密な RREF 基底。
+- `reductions`: pivot 添字を free 添字の `Index` 線形結合に置き換える辞書。
+- `rank`: 選択関係式行空間の (mathbb Q) 上の次元。
+- `relation_count`: 入力された関係式の個数。零行・従属行も含む。
+- `weight` / `orientation`: 入力空間の重さと添字 convention。
 
-- f(a,b) = shuffle_product(a,b) - stuffle_product(a,b) による積の差。
+一般の列空間と関係式行列には `basis_mod_relations(columns, relations)` を使う。`solve_mzv_basis` は `solve_mzv2` を呼ぶ MZV 向けラッパーである。`:right` の場合は `:left` で生成した列と関係式の全添字を反転する。
+
+選択関係式は現在、次の限定された族から生成される。
+
+- (f(a,b)=\operatorname{shuffle}(a,b)-\operatorname{stuffle}(a,b)) による積の差。
 - 重さ 1 の factor を使う項（通常の admissible product だけではない境界項を含む）。
 - 左 factor の重さ 2 または 3 の積の差。
 - index と dual index の差。
 
-さらに dell_reduction は、index の順序を使って duality pair の代表を寄せる処理であり、
-dell 導分を適用しているわけではない。
+さらに `dell_reduction` は、index の順序を使って duality pair の代表を寄せる処理であり、`dell` 導分を適用しているわけではない。
 
-したがって、この関数が直接計算している対象は
+したがって計算対象は
+[
+V_N/R_N^{\mathrm{selected}},
+]
+ここで (R_N^{\mathrm{selected}}) は上記のコードが採用した関係式の行空間である。関係式族が (ker(\operatorname{ev}_N)) 全体を張る保証はないため、返る `basis_indices` を実数 MZV の完全な基底とは呼ばない。
 
-\[
-V_N/R_N^{\mathrm{selected}}
-\]
-
-である。ここで \(R_N^{\mathrm{selected}}\) は上記のコードが採用した関係式の行空間である。
-選んだ行がすべて正しい MZV 関係式なら、自由列の MZV 値は \(\mathcal Z_N\) を張る。
-しかし、関係式族が \(\ker(\operatorname{ev}_N)\) 全体を張る保証はない。
-その場合、自由列には実際には従属な MZV が残り得る。
-
-つまり、この計算が対象とするのは「採用した関係式族で割った形式商」である。
-solve_mzv_basis は既存名を維持するが、返り値の型を RelationQuotientBasis とし、
-実数 MZV の基底とは明確に区別する。任意の列空間・関係式族を扱う
-basis_mod_relations を線形代数の入口とする。
-
-さらに、実装上も次の点を区別して検査する必要がある。
-
-- solve_mzv_basis 自身は Rational{BigInt} 行列に対する通常の Gauss–Jordan 消去を使う。
-  bareiss_algorithm を使うのは別の実験関数 mzvbasis3 であり、両者は同じ処理ではない。
-- solve_mzv_basis の行列構築では、relation の各項について列辞書に存在する場合だけ係数を加え、
-  存在しない項は get(..., nothing) により黙って無視する。
-  その項が本当にゼロとして消去済みである保証がない限り、これは関係式の切り詰めになり得る。
-  将来の実装では、列空間外の項を見つけたら原則エラーにし、明示的に正当化された射影だけを許す。
-- したがって、PR #12 で検証した Bareiss primitive の正しさは solve_mzv_basis の正しさを保証しない。
-  関係式生成、行列への写像、Gauss–Jordan 消去、pivot からの解の復元を別々に検証する必要がある。
+実装では、関係式係数の分母を各行ごとに払って整数行列にし、Bareiss 消去により厳密な RREF を得る。入力関係式に列空間外の添字があればエラーにし、項を黙って落とすことはしない。pivot からの還元式はすべての free column を明示的に走査して構成する。
 
 ## 3. 数学的に確立している範囲と未解決点
 
