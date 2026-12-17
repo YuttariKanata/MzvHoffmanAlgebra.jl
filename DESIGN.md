@@ -216,9 +216,27 @@ src/mlv/
 MLV 用の nested Julia module も、公開 API と型境界が固まるまでは作らず、
 既存と同じトップレベル API から利用できる構成にする。
 
-## 5. MZV 基底計算の研究メモ
+## 5. MZV 基底・関係式商
 
-現在の `solve_mzv_basis` は実験的な内部関数であり、真の MZV 基底を証明する API ではない。目的・選択関係式・既知の還元アルゴリズム・次の方針は [`MZV_BASIS_RESEARCH.md`](MZV_BASIS_RESEARCH.md) に記録する。
+### 5.1 出力契約
+
+`basis_mod_relations(columns, relations)` と `solve_mzv_basis(weight; orientation)` は、指定した有限次元ベクトル空間を、指定された関係式の張る部分空間で割った形式商を扱う。返り値は `RelationQuotientBasis` とし、次を保持する。
+
+- `columns`: 入力ベクトル空間の順序付き基底。
+- `pivot_columns` / `free_columns`: 関係式行列の pivot / free 列番号。
+- `pivot_indices` / `basis_indices`: 対応する添字。後者が形式商の基底。
+- `relation_basis`: 関係式行空間の厳密な RREF 基底。
+- `reductions`: 各 pivot 添字を free 添字の Index 線形結合で表す辞書。
+- `rank`: 関係式行空間の QQ 上の次元。
+- `relation_count`: 入力された関係式の個数（零・従属行も含む）。
+
+係数は `Rational{BigInt}` で厳密に扱う。分母を行ごとに払って整数行列にし、検証済みの Bareiss 消去を用いる。列空間外の項は射影せず、入力ミス・空間の不一致としてエラーにする。
+
+### 5.2 数学的な意味
+
+`solve_mzv_basis` は現行の `solve_mzv2` が生成する選択関係式族で割った商を返す。したがって `basis_indices` はその形式商の基底であり、実数 MZV の完全な基底を意味しない。関係式族の完全性や Zagier 次元予想の下界を、この計算結果だけから主張しない。
+
+現行の選択関係式・既知の還元アルゴリズム・数学的な未解決点は [`MZV_BASIS_RESEARCH.md`](MZV_BASIS_RESEARCH.md) に記録する。
 
 ## 6. 実装順序・品質ゲート
 

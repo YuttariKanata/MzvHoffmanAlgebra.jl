@@ -75,9 +75,11 @@ Pkg.test()
 新しい恒等式は、可能な限り既存実装と独立な式変形・別表現・既知の低重さデータで
 照合してください。単に同じ関数を二度呼び出すテストは、数学的な独立検証にはなりません。
 
-## 7. MZV 基底計算
+## 7. MZV 基底・関係式商の計算
 
-`solve_mzv_basis` の現状・数理的な意味・今後の方針は [`MZV_BASIS_RESEARCH.md`](MZV_BASIS_RESEARCH.md) を参照してください。
+`basis_mod_relations(columns, relations)` は、指定した `IndexWord` 列空間を、入力された `Index` 関係式の行空間で割った形式商を計算します。返り値は `RelationQuotientBasis` で、列空間、pivot/free 列、独立な関係式基底、pivot 添字の還元式、rank、入力関係式数を保持します。列空間にない関係式項は黙って捨てず、エラーにします。
+
+`solve_mzv_basis(weight; orientation=:left)` は、現行の実験的関係式生成器 `solve_mzv2` が作る関係式族について、この形式商を計算するラッパーです。返る `basis_indices` は「採用した関係式族で割った商空間」の基底であり、実数 MZV の完全な基底とは主張しません。詳細な数学的範囲と未解決点は [`MZV_BASIS_RESEARCH.md`](MZV_BASIS_RESEARCH.md) を参照してください。
 
 ## 8. 第2章を実装するとき
 
