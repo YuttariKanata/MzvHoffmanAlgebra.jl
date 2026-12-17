@@ -34,37 +34,37 @@ MZV の関係式は \(\ker(\operatorname{ev}_N)\) に属する。
 
 ## 2. 現在の solve_mzv_basis がしていること
 
-`solve_mzv_basis` は重さ (N) の admissible index を列挙し、`solve_mzv2(N)` が生成する選択関係式の行空間で割った形式商を計算する。現行の戻り値は `RelationQuotientBasis` であり、単なる `(solutions, basis_indices)` のタプルではない。
+solve_mzv_basis は重さ \(N\) の admissible index を列挙し、solve_mzv2(N) が生成する選択関係式の行空間で割った形式商を計算する。現行の戻り値は RelationQuotientBasis であり、単なる \((solutions, basis\_indices)\) のタプルではない。
 
-`RelationQuotientBasis` は次を保持する。
+RelationQuotientBasis は次を保持する。
 
-- `columns`: 列空間の順序付き `IndexWord` 基底。
-- `pivot_columns` / `free_columns`: 行列の pivot / free 列番号。
-- `pivot_indices` / `basis_indices`: 対応する添字。後者が形式商の基底。
-- `relation_basis`: 関係式行空間の厳密な RREF 基底。
-- `reductions`: pivot 添字を free 添字の `Index` 線形結合に置き換える辞書。
-- `rank`: 選択関係式行空間の (mathbb Q) 上の次元。
-- `relation_count`: 入力された関係式の個数。零行・従属行も含む。
-- `weight` / `orientation`: 入力空間の重さと添字 convention。
+- columns: 列空間の順序付き IndexWord 基底。
+- pivot_columns / free_columns: 行列の pivot / free 列番号。
+- pivot_indices / basis_indices: 対応する添字。後者が形式商の基底。
+- relation_basis: 関係式行空間の厳密な RREF 基底。
+- reductions: pivot 添字を free 添字の Index 線形結合に置き換える辞書。
+- rank: 選択関係式行空間の \(\mathbb Q\) 上の次元。
+- relation_count: 入力された関係式の個数。零行・従属行も含む。
+- weight / orientation: 入力空間の重さと添字 convention。
 
-一般の列空間と関係式行列には `basis_mod_relations(columns, relations)` を使う。`solve_mzv_basis` は `solve_mzv2` を呼ぶ MZV 向けラッパーである。`:right` の場合は `:left` で生成した列と関係式の全添字を反転する。
+一般の列空間と関係式行列には basis_mod_relations(columns, relations) を使う。solve_mzv_basis は solve_mzv2 を呼ぶ MZV 向けラッパーである。orientation=:right の場合は orientation=:left で生成した列と関係式の全添字を反転する。
 
 選択関係式は現在、次の限定された族から生成される。
 
-- (f(a,b)=\operatorname{shuffle}(a,b)-\operatorname{stuffle}(a,b)) による積の差。
+- \(f(a,b)=\operatorname{shuffle}(a,b)-\operatorname{stuffle}(a,b)\) による積の差。
 - 重さ 1 の factor を使う項（通常の admissible product だけではない境界項を含む）。
 - 左 factor の重さ 2 または 3 の積の差。
 - index と dual index の差。
 
-さらに `dell_reduction` は、index の順序を使って duality pair の代表を寄せる処理であり、`dell` 導分を適用しているわけではない。
+さらに dell_reduction は、index の順序を使って duality pair の代表を寄せる処理であり、dell 導分を適用しているわけではない。
 
 したがって計算対象は
-[
+\[
 V_N/R_N^{\mathrm{selected}},
-]
-ここで (R_N^{\mathrm{selected}}) は上記のコードが採用した関係式の行空間である。関係式族が (ker(\operatorname{ev}_N)) 全体を張る保証はないため、返る `basis_indices` を実数 MZV の完全な基底とは呼ばない。
+\]
+ここで \(R_N^{\mathrm{selected}}\) は上記のコードが採用した関係式の行空間である。関係式族が \(\ker(\operatorname{ev}_N)\) 全体を張る保証はないため、返る basis_indices を実数 MZV の完全な基底とは呼ばない。
 
-実装では、関係式係数の分母を各行ごとに払って整数行列にし、Bareiss 消去により厳密な RREF を得る。入力関係式に列空間外の添字があればエラーにし、項を黙って落とすことはしない。pivot からの還元式はすべての free column を明示的に走査して構成する。
+実装では、関係式係数の分母を各行ごとに払って整数行列にし、Bareiss 消去により厳密な RREF を得る。入力関係式に列空間外の添字があればエラーにし、項を黙って落とすことはしない。pivot からの還元式は free_columns に基づいて構成する。
 
 ## 3. 数学的に確立している範囲と未解決点
 
