@@ -35,22 +35,15 @@ _as_index(x::IndexWord) = Index(x)
 """
     regularized_double_shuffle_relation(w1, w0; orientation=:right)
 
-Compute the two regularized double-shuffle relations attached to
-w1 shuffle w0 - w1 stuffle w0.
+正規化複シャッフル関係式を、入力 w1 と w0 から計算します。w1 は正整数成分からなる任意の Index / IndexWord
+（空語可）、w0 は同じく正整数成分からなり、指定 orientation で admissible な Index / IndexWord（空語可）です。
 
-The inputs are index words or finite linear combinations of index words.
-Every component must be positive, and w0 must be admissible in the selected
-convention (the analogue of H⁰). The empty word is allowed.
+戻り値は名前付きタプル (shuffle, stuffle) です。各フィールドは Poly{Index} で、T の各次数の係数が
+それぞれ shuffle 正規化・stuffle 正規化から得られる Index 関係式を表します。これらは関係式なので、
+形式的な Index の線形結合としては一般に 0 ではありません。
 
-The returned named tuple has fields shuffle and stuffle. Each is a
-Poly{Index}: its coefficient of T^j is the index relation obtained
-from the corresponding shuffle or stuffle regularization. These coefficient
-combinations evaluate to zero as MZV relations; they are not expected to be
-the zero elements of the formal Index algebra.
-
-The default :right convention is the one used in the lecture notes,
-zₖ = x^(k-1)y. With :left, the index sequence is reversed relative
-to that convention.
+orientation の既定値は :right（zₖ=x^{k-1}y）です。:left も指定できます。空でない入力の成分は正でなければならず、
+w0 は指定規約で admissible でなければなりません。
 """
 function regularized_double_shuffle_relation(
     w1::Union{Index,IndexWord},
@@ -86,13 +79,11 @@ const _DoubleShuffleRecord = NamedTuple{
 """
     regularized_double_shuffle_relations(weight; orientation=:right)
 
-Generate the regularized double-shuffle relations of total weight weight
-from pairs of monomial inputs w1 in H¹ and admissible w0 in H⁰.
+総重さ weight の正規化複シャッフル関係式を生成する族を返します。各要素は
+(w1, w0, shuffle, stuffle) の名前付きタプルで、shuffle と stuffle は Poly{Index} です。
 
-The result is a generating family, not a linearly independent basis.
-Different input pairs can yield dependent or duplicate relations. Each record
-contains the input words (w1, w0) and the two regularization polynomials
-(shuffle, stuffle).
+これは生成族であって、線形独立な基底ではありません。異なる入力対から重複・従属する関係式が得られることがあります。
+weight は正整数で、重さ 1 と 2 では空のベクトルを返します。orientation の既定値は :right です。
 """
 function regularized_double_shuffle_relations(weight::Int; orientation::Symbol=:right)
     weight >= 1 || throw(DomainError(weight, "weight must be positive"))
@@ -125,16 +116,13 @@ end
 """
     sum_formula_relation(weight, depth; orientation=:right)
 
-Return the formal index relation for the sum formula
+重さ weight、深さ depth の和公式
+Σ ζ(k₁,…,k_depth) = ζ(weight)
+を Index の線形結合として返します。和は、各成分が正で、指定 orientation に関して admissible な
+重さ・深さを持つ全インデックスにわたります。
 
-sum(ζ(k₁,...,kᵣ)) = ζ(weight),
-
-where the sum runs over all positive indices of the requested weight and
-depth that are admissible in the selected convention. The inputs must satisfy
-weight >= depth + 1 and depth >= 1.
-
-The lecture-note convention is :right, where admissibility means the
-first index is at least two. The :left convention reverses each index.
+depth は 1 以上、weight は depth+1 以上でなければなりません。条件に反する場合は DomainError または
+ArgumentError を投げます。orientation の既定値 :right は先頭成分が 2 以上の規約です。:left では添字を反転した規約を使います。
 """
 function sum_formula_relation(weight::Int, depth::Int; orientation::Symbol=:right)
     _check_index_orientation(orientation)
@@ -154,8 +142,9 @@ end
 """
     sum_formula_relations(weight; orientation=:right)
 
-Return the sum-formula relations for all depths 1:weight-1.
-For weight < 2, the result is empty.
+重さ weight に対して、深さ 1 から weight-1 までの和公式を Index のベクトルとして返します。
+weight は正整数でなければなりません。weight=1 では空のベクトルを返します。
+orientation の既定値は :right です。
 """
 function sum_formula_relations(weight::Int; orientation::Symbol=:right)
     weight >= 1 || throw(DomainError(weight, "weight must be positive"))
@@ -170,20 +159,13 @@ end
 """
     sum_formula_derivation(weight, depth; orientation=:right)
 
-Reproduce the algebraic step in Proposition 1.4.25 of the lecture notes.
+講義録の命題 1.4.25 に現れる和公式の導出を形式計算で再現します。
+重さ weight、深さ depth に対して、1 の depth 乗と残りの単一添字との stuffle 積を作り、
+shuffle 正規化した式と隣接する深さの和公式の差を比較します。
 
-For k = weight and m = depth, construct the harmonic product
-y^m * x^(k-m-1)y, apply shuffle regularization, and convert the result
-to Index form. The proposition states
-
-(-1)^m reg_shuffle(y^m * x^(k-m-1)y) = S(k,m+1) - S(k,m),
-
-where S(k,r) is the sum of all admissible indices of weight k and depth r.
-
-The returned named tuple contains the harmonic product, its regularization,
-the depth difference, and their formal difference identity, which should
-be zero. The condition k >= m+2 is required. Both index conventions are
-supported; :left is obtained by reversing the Hoffman words.
+戻り値は harmonic_product、regularized、depth_difference、identity を持つ名前付きタプルです。
+identity は両辺の差であり、正しければ零 Index になります。depth は 1 以上、
+weight は depth+2 以上が必要です。orientation の既定値は :right です。
 """
 function sum_formula_derivation(weight::Int, depth::Int; orientation::Symbol=:right)
     _check_index_orientation(orientation)
@@ -216,7 +198,12 @@ end
 """
     duality_relation(index; orientation=:left)
 
-Return the formal relation index - dual(index) for an admissible index.
+admissible な単一インデックス k に対する双対関係式
+Index(k) - dual(Index(k))
+を返します。index は正整数成分からなるベクトルまたは IndexWord です。空添字、非正成分、
+指定 orientation で非 admissible な添字は受け付けません。
+
+orientation は :left（末尾成分が 2 以上）または :right（先頭成分が 2 以上）です。
 """
 function duality_relation(k::AbstractVector{<:Integer}; orientation::Symbol=:left)
     v = _validated_admissible_vector(k, orientation)
@@ -229,7 +216,8 @@ duality_relation(k::IndexWord; kw...) = duality_relation(collect(k.t); kw...)
 """
     duality_relations(weight; orientation=:left)
 
-Generate the duality relations for all admissible indices of the given weight.
+指定した重さの admissible な全インデックスについて、双対関係式を生成して Index のベクトルとして返します。
+恒等式になる零関係式は結果から除外します。weight は 2 以上です。orientation は :left / :right を指定できます。
 """
 function duality_relations(weight::Int; orientation::Symbol=:left)
     weight >= 2 || throw(DomainError(weight, "weight must be at least 2"))
@@ -296,8 +284,9 @@ end
 """
     hoffman_relation(index; orientation=:left)
 
-Return Hoffman's relation for one admissible index. The :right convention
-uses the lecture-note order (first component at least two); :left reverses it.
+1つの admissible index に対する Hoffman の関係式を Index として返します。
+index は正整数成分のベクトルまたは IndexWord です。:right は講義録の語順（先頭成分が 2 以上）、
+:left はその反転規約です。
 """
 function hoffman_relation(k::AbstractVector{<:Integer}; orientation::Symbol=:left)
     v = _canonical_left_vector(k, orientation)
@@ -309,7 +298,8 @@ hoffman_relation(k::IndexWord; kw...) = hoffman_relation(collect(k.t); kw...)
 """
     hoffman_relations(weight; orientation=:left)
 
-Generate Hoffman's relations for all admissible indices of the given weight.
+指定した重さの admissible な全インデックスに対する Hoffman 関係式を Index のベクトルとして返します。
+weight は 2 以上です。返り値は生成族であり、独立な基底であることを保証しません。
 """
 function hoffman_relations(weight::Int; orientation::Symbol=:left)
     weight >= 2 || throw(DomainError(weight, "weight must be at least 2"))
@@ -358,9 +348,10 @@ end
 """
     ohno_relation(index, increment; orientation=:left)
 
-Return Ohno's relation of the specified nonnegative increment for an
-admissible index. The output is the difference between the increment sums
-over the index and its dual.
+admissible な index と非負整数 increment に対する Ohno 関係式を返します。
+index とその双対に対し、各成分へ総和 increment となる非負整数列を加えた項の総和を取り、
+両者の差を Index で返します。index は正整数成分からなり、指定 orientation で admissible でなければなりません。
+increment は 0 以上です。
 """
 function ohno_relation(k::AbstractVector{<:Integer}, increment::Int; orientation::Symbol=:left)
     increment >= 0 || throw(DomainError(increment, "increment must be nonnegative"))
@@ -374,8 +365,9 @@ ohno_relation(k::IndexWord, increment::Int; kw...) =
 """
     ohno_relations(weight, increment; orientation=:left)
 
-Generate Ohno relations for all admissible indices of the given weight.
-The resulting relations have weight weight + increment.
+重さ weight の admissible な全インデックスについて、increment 次の Ohno 関係式を生成します。
+返り値の関係式の重さは weight+increment です。weight は 2 以上、increment は 0 以上です。
+orientation は :left / :right を指定できます。
 """
 function ohno_relations(weight::Int, increment::Int; orientation::Symbol=:left)
     weight >= 2 || throw(DomainError(weight, "weight must be at least 2"))
@@ -392,8 +384,9 @@ end
 """
     derivation_relation(index, n; orientation=:left)
 
-Apply the derivation partial_n to an admissible index and return the resulting
-formal MZV relation. The output has weight weight(index) + n.
+admissible な Index または IndexWord に次数 n の導分 ∂ₙ を作用させ、対応する Index 関係式を返します。
+n は正整数で、入力の各添字は指定 orientation に関して admissible でなければなりません。
+返り値の重さは入力の重さ+n です。
 """
 function derivation_relation(index::Union{Index,IndexWord}, n::Int; orientation::Symbol=:left)
     _check_index_orientation(orientation)
@@ -412,8 +405,9 @@ derivation_relation(k::AbstractVector{<:Integer}, n::Int; kw...) =
 """
     derivation_relations(weight, n; orientation=:left)
 
-Generate the derivation relations partial_n(w) for all admissible input
-indices of weight weight. Every returned relation has weight weight + n.
+重さ weight の admissible な全インデックスに次数 n の導分 ∂ₙ を作用させ、
+生成された Index 関係式をベクトルとして返します。weight は 2 以上、n は正整数です。
+返り値の重さは weight+n です。
 """
 function derivation_relations(weight::Int, n::Int; orientation::Symbol=:left)
     weight >= 2 || throw(DomainError(weight, "input weight must be at least 2"))
@@ -443,9 +437,9 @@ end
 """
     le_murakami_relation(half_weight, height; orientation=:left)
 
-Return the Le-Murakami relation at weight 2*half_weight and the specified
-height. The right-hand side is rewritten as a rational multiple of
-zeta(2*half_weight), using Euler's even-zeta formula.
+重さ 2*half_weight、高さ height の Le–Murakami 関係式を返します。
+右辺は Euler の偶数ゼータ値公式を用いて ζ(2*half_weight) の有理数倍に書き換えられます。
+half_weight は 1 以上、height は 1 から half_weight までです。
 """
 function le_murakami_relation(half_weight::Int, height::Int; orientation::Symbol=:left)
     half_weight >= 1 || throw(DomainError(half_weight, "half_weight must be positive"))
@@ -477,8 +471,8 @@ end
 """
     le_murakami_relations(half_weight; orientation=:left)
 
-Return all Le-Murakami relations at even weight 2*half_weight, one for each
-possible height.
+重さ 2*half_weight における全ての高さの Le–Murakami 関係式を Index のベクトルとして返します。
+half_weight は正整数です。
 """
 function le_murakami_relations(half_weight::Int; orientation::Symbol=:left)
     half_weight >= 1 || throw(DomainError(half_weight, "half_weight must be positive"))

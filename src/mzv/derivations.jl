@@ -9,10 +9,11 @@
 """
 
 """
-    Hoffman_derivation(w::HoffmanWord, image::Vector{Hoffman}) -> Hoffman
+    Hoffman_derivation(word::HoffmanWord, image::Vector{Hoffman}) -> Hoffman
 
-Applies a derivation to a word `w`. The derivation is defined by its action on the generators `x` and `y`,
-given by `image[1]` and `image[2]` respectively.
+Hoffman 語に導分を作用させます。image[1] と image[2] はそれぞれ生成元 x と y の像です。
+各文字位置に1回ずつ作用させた項を加える Leibniz 則で計算し、Hoffman の線形結合を返します。
+image には x, y の像をこの順で2要素格納してください。
 """
 function Hoffman_derivation(w::HoffmanWord, image::Vector{Hoffman})::Hoffman
     s = zero(Hoffman)
@@ -31,9 +32,15 @@ function Hoffman_derivation(w::HoffmanWord, image::Vector{Hoffman})::Hoffman
 end
 
 """
-    dell(h::Hoffman, n::Int; orientation::Symbol=:left) -> Hoffman
+    dell(expr, n::Int; orientation=:left)
 
-Computes the derivation `∂_n` on a Hoffman element `h`.
+Hoffman 代数に導分 ∂ₙ を作用させます。n は導分の次数です。実装では
+:left のとき A = y(x+y)^{n-1}x、:right のとき A = x(x+y)^{n-1}y とし、
+∂ₙ(x)=A、∂ₙ(y)=-A と定めて Leibniz 則を適用します。
+
+Hoffman / HoffmanWord 入力には Hoffman を、Index / IndexWord 入力には Index を返します。
+Index 入力は指定した orientation で Hoffman 表記へ変換してから計算します。
+orientation は :left または :right、n は正整数を指定してください。
 """
 function dell(h::Hoffman, n::Int; orientation::Symbol=:left)::Hoffman
     s = zero(Hoffman)

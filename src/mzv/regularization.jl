@@ -106,9 +106,9 @@ end
 """
     stuffle_regularization_polynomial(x; orientation::Symbol=:left)
 
-Calculates the regularization polynomial of `x` with respect to the stuffle product.
-This treats the divergent index `1` as a variable `T`.
-Returns a `Poly{Index}` where the coefficient of `T^0` is the regularized value.
+Index 式を stuffle 積に関して正規化し、形式変数 T の多項式 Poly{Index} を返します。
+発散端の Index(1) を T として扱い、T^j の係数は重さを保つ Index の線形結合です。
+定数項（T^0）が stuffle 正規化値です。orientation は :left / :right を指定でき、既定値は :left です。
 """
 function stuffle_regularization_polynomial(idx::Index; orientation::Symbol=:left)::Poly{Index}
     _regularize(idx, stuffle_product, st_index1_pow, 1, orientation)
@@ -117,8 +117,8 @@ end
 """
     stuffle_regularization_polynomial(h::Hoffman; orientation::Symbol=:left) -> Poly{Hoffman}
 
-Calculates the regularization polynomial of `h` with respect to the stuffle product.
-Converts to Index, computes the polynomial, and converts back to Poly{Hoffman}.
+Hoffman 式を指定された orientation で Index 表記に変換して stuffle 正規化し、Poly{Hoffman} に戻します。
+各次数の係数は Hoffman 表記です。
 """
 function stuffle_regularization_polynomial(h::Hoffman; orientation::Symbol=:left)::Poly{Hoffman}
     idx = Index(h, orientation=orientation)
@@ -131,9 +131,9 @@ stuffle_regularization_polynomial(w::HoffmanWord; orientation::Symbol=:left) = s
 """
     shuffle_regularization_polynomial(x; orientation::Symbol=:left)
 
-Calculates the regularization polynomial of `x` with respect to the shuffle product.
-This treats the divergent letter `y` (1) as a variable `T`.
-Returns a `Poly{Hoffman}` where the coefficient of `T^0` is the regularized value.
+Hoffman 式を shuffle 積に関して正規化し、形式変数 T の多項式 Poly{Hoffman} を返します。
+発散端の Hoffman 生成元 y を T として扱い、T^j の係数は Hoffman の線形結合です。
+定数項（T^0）が shuffle 正規化値です。orientation は :left / :right を指定でき、既定値は :left です。
 """
 function shuffle_regularization_polynomial(h::Hoffman; orientation::Symbol=:left)::Poly{Hoffman}
     _regularize(h, shuffle_product, sh_y_pow, 1, orientation)
@@ -142,8 +142,8 @@ end
 """
     shuffle_regularization_polynomial(idx::Index; orientation::Symbol=:left) -> Poly{Index}
 
-Calculates the regularization polynomial of `idx` with respect to the shuffle product.
-Converts to Hoffman, computes the polynomial, and converts back to Poly{Index}.
+Index 式を指定された orientation で Hoffman 表記に変換して shuffle 正規化し、Poly{Index} に戻します。
+各次数の係数は Index 表記です。
 """
 function shuffle_regularization_polynomial(idx::Index; orientation::Symbol=:left)::Poly{Index}
     h = Hoffman(idx, orientation=orientation)
@@ -156,8 +156,8 @@ shuffle_regularization_polynomial(w::IndexWord; orientation::Symbol=:left) = shu
 """
     stuffle_regularization(x; orientation::Symbol=:left)
 
-Returns the constant term of the stuffle regularization polynomial of `x`.
-This is the "finite part" or "regularized value" with respect to the stuffle product.
+stuffle 正規化多項式の定数項（T^0）を返します。添字が既に admissible なら元の式を返し、
+発散項を含む場合は stuffle 積と整合する有限部分を抽出します。Index / IndexWord と Hoffman / HoffmanWord に対応します。
 """
 stuffle_regularization(x::Union{Index, IndexWord}; kw...) = get(stuffle_regularization_polynomial(x; kw...).terms, 0, zero(Index))
 stuffle_regularization(h::Union{Hoffman, HoffmanWord}; kw...) = Hoffman(stuffle_regularization(Index(h;kw... )); kw... )
@@ -165,8 +165,8 @@ stuffle_regularization(h::Union{Hoffman, HoffmanWord}; kw...) = Hoffman(stuffle_
 """
     shuffle_regularization(x; orientation::Symbol=:left)
 
-Returns the constant term of the shuffle regularization polynomial of `x`.
-This is the "finite part" or "regularized value" with respect to the shuffle product.
+shuffle 正規化多項式の定数項（T^0）を返します。Hoffman / HoffmanWord と Index / IndexWord に対応し、
+Index 入力は指定された orientation を通じて Hoffman 表記に変換されます。
 """
 shuffle_regularization(x::Union{Hoffman, HoffmanWord}; kw...) = get(shuffle_regularization_polynomial(x; kw...).terms, 0, zero(Hoffman))
 shuffle_regularization(x::Union{Index, IndexWord}; kw...) = Index(shuffle_regularization(Hoffman(x; kw...)); kw...)
@@ -245,9 +245,9 @@ end
 """
     rho_t(m::Int)
 
-Computes the map ρ(T^m) as a dictionary mapping (degree, zeta_indices) to coefficient.
-ρ(e^{Tu}) = A(u)e^{Tu} where A(u) = exp(sum_{n>=2} (-1)^n/n * zeta(n) * u^n).
-The multiplicity of distinct orderings of each zeta-index multiset is included.
+母関数 ρ(e^{Tu})=A(u)e^{Tu}、A(u)=exp(Σ_{n≥2}(-1)^n ζ(n)u^n/n) に基づいて ρ(T^m) を展開します。
+返り値は Dict{Tuple{Int,Vector{Int}},Rational{BigInt}} で、キー (T の次数, ζ の添字列) に対し有理数係数を対応させます。
+次数 m が負の場合は DomainError になります。
 """
 function rho_t(m::Int)::Dict{Tuple{Int, Vector{Int}}, Rational{BigInt}}
     m >= 0 || throw(DomainError(m, "polynomial degree must be nonnegative"))
@@ -277,10 +277,10 @@ end
 """
     rho(poly::Poly{Index}; orientation::Symbol=:left) -> Poly{Hoffman}
 
-Applies the map `ρ` to a polynomial `poly`.
-The map `ρ` is defined by `ρ(e^{Tu}) = A(u)e^{Tu}` where `A(u) = exp(sum_{n>=2} (-1)^n/n * zeta(n) * u^n)`.
-It maps `T^m` to a linear combination of `T` and zeta values.
-This map connects the stuffle regularization parameter `T` to the shuffle regularization parameter `T`.
+Index を係数とする Poly{Index} に ρ 写像を作用させ、Poly{Hoffman} を返します。
+母関数 ρ(e^{Tu})=A(u)e^{Tu}（A(u)=exp(Σ_{n≥2}(-1)^n ζ(n)u^n/n)）で定義され、
+stuffle 正規化パラメータ T と shuffle 正規化パラメータ T を結び付けます。
+Index 係数は orientation に従って Hoffman 表記へ変換されます。
 """
 function rho(ri::Poly{Index}; orientation::Symbol=:left)::Poly{Hoffman}
     rh = zero(Poly{Hoffman})

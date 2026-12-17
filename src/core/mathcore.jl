@@ -8,6 +8,16 @@
 ###################################################################################################
 """
 
+"""
+    multinomial(v::Vector{Int})
+    multinomial(v::Vector{Int}, numerator::BigInt)
+
+非負整数列 v に対する多項係数を厳密な BigInt で計算します。
+1 引数版は (sum(v))! / prod(vᵢ!) を返します。
+2 引数版は numerator / prod(vᵢ!) を整数除算で返すため、分子が積で割り切れる場合に使います。
+
+負の成分は階乗の定義域外です。
+"""
 function multinomial(v::Vector{Int})::BigInt
     num = factorial(BigInt(sum(v)))
     den = BigInt(1)

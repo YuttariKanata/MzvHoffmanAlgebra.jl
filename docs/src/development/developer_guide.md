@@ -2,7 +2,7 @@
 
 この文書は、現行コードを安全に読む・変更するための実務的な案内です。
 数学的な型設計、特に第2章「多重 L 値」の今後の設計判断は、リポジトリ直下の
-[`DESIGN.md`](DESIGN.md) を正とします。
+[`design.md`](design.md) を正とします。
 
 ## 1. ソース構成
 
@@ -15,7 +15,7 @@
 - `src/mzv/`: 第1章の MZV 関係式・正規化・作用素・基底計算。第4章の MZSV に関係する
   star-stuffle 機能もここに含みます。
 - `src/mlv/`: 第2章を実装するときに追加する予定の領域です。現時点では空の実装フォルダを
-  先に作らず、型と API の仕様を `DESIGN.md` に固定しています。
+  先に作らず、型と API の仕様を `design.md` に固定しています。
 
 `include` の順序は既存コードの依存関係を反映しています。ファイル移動や分割では、
 関数の定義順を不用意に変えず、まず `Pkg.test()` で全体を確認してください。
@@ -33,7 +33,7 @@ mutable です。したがって「深い意味で immutable」とは扱えま�
 `Hoffman` / `Index` / `Poly` を別の `Dict` のキーにする設計は避けてください。
 係数辞書の構築・集約には既存の `_add!` を優先して使います。
 
-旧式の MPL placeholder 型群は削除済みです。現在の MLV 仕様は `DESIGN.md` を参照してください。
+旧式の MPL placeholder 型群は削除済みです。現在の MLV 仕様は `design.md` を参照してください。
 
 ## 3. 向き (orientation)
 
@@ -81,11 +81,70 @@ basis_mod_relations(columns, relations) は、指定した IndexWord 列空間�
 
 zagier_dimension(weight) は d_0=1, d_1=0, d_2=1, d_n=d_{n-2}+d_{n-3} を BigInt で計算します。
 
-solve_mzv_basis(weight; orientation=:left) は、現行の実験的関係式生成器 solve_mzv2 が作る関係式族について、この形式商を計算するラッパーです。返る basis_indices は採用した関係式族で割った商空間の基底です。OpenAI によるザギエ次元公式を基準に、実際の商次元と d_N の比較も結果に記録します。:under_reduced なら関係式族不足、:over_reduced なら誤った関係式や実装の不具合を疑います。:matches かつ採用関係式が正しいなら実際の MZV 基底まで得られています。詳細は MZV_BASIS_RESEARCH.md を参照してください。
+solve_mzv_basis(weight; orientation=:left) は、現行の実験的関係式生成器 solve_mzv2 が作る関係式族について、この形式商を計算するラッパーです。返る basis_indices は採用した関係式族で割った商空間の基底です。OpenAI によるザギエ次元公式を基準に、実際の商次元と d_N の比較も結果に記録します。:under_reduced なら関係式族不足、:over_reduced なら誤った関係式や実装の不具合を疑います。:matches かつ採用関係式が正しいなら実際の MZV 基底まで得られています。詳細は ../research/mzv_basis.md を参照してください。
 
 ## 8. 第2章を実装するとき
 
 colored type、二種類の積、累積色写像、有限複シャッフル関係式の設計は
-[`DESIGN.md`](DESIGN.md) の「MLV 型設計」を参照してください。
+[`design.md`](design.md) の「MLV 型設計」を参照してください。
 特に、shuffle/stuffle の違いを型階層として表現せず、同一の colored vector space に
 二つの積を定義する方針を維持してください。
+
+
+## 9. API ドキュメントの追加・生成
+
+公開関数や型の説明は、定義の直前に Julia の docstring（`"""` で囲んだ文字列）として記述します。利用者が REPL で `?関数名` と入力したときに表示される説明が、同時に Documenter の API リファレンスにも使われます。
+
+基本形は次のとおりです。
+
+````julia
+"""
+    my_function(index; orientation=:left)
+
+短い一文で、この関数が何を計算するかを説明します。
+
+# Arguments
+- `index`: 入力するインデックス。
+- `orientation`: 添字の向き（`:left` または `:right`）。
+
+# Returns
+計算結果を返します。
+
+# Examples
+```julia
+my_function(Index(2, 1))
+```
+"""
+function my_function(index::Index; orientation::Symbol=:left)
+    # implementation
+end
+````
+
+API として公開する関数・型は、`src/MzvHoffmanAlgebra.jl` の `export` に追加します。docstring だけを書いても export されない限り利用者向け API にはなりません。逆に、内部専用の関数は原則 export せず、必要なら内部 docstring のみを付けます。
+
+### ドキュメントサイトの構成
+
+- `docs/src/guide.md`: 利用者向けの導入・使い方。
+- `docs/src/concepts.md`: 記法や数学的な規約。
+- `docs/src/api.md`: docstring から生成する API リファレンス。
+- `docs/src/` 以下の各分野のページ: 実装対応表、研究ノート、設計・開発資料。
+
+API リファレンスの `@autodocs` が公開された型・定数・関数を自動収集します。公開 API を追加した際は、docstring と export を両方更新してください。新しい解説ページを追加する場合は、`docs/make.jl` の `pages` に登録してナビゲーションへ追加します。
+
+### ローカルでのビルド
+
+リポジトリのルートディレクトリで、初回のみドキュメント環境にローカルパッケージを登録・解決します。
+
+```julia
+using Pkg
+Pkg.develop(path=".")
+Pkg.instantiate()
+```
+
+その後、次のコマンドで HTML を生成します。
+
+```powershell
+julia --project=docs docs/make.jl
+```
+
+生成物は `docs/build/` に置かれます。生成済み HTML は編集せず、必ず `docs/src/` の Markdown とソースコードの docstring を編集してください。CI では Documenter のビルドと doctest を実行し、公開 API の docstring 漏れや相互参照の問題を検出します。
