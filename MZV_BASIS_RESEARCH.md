@@ -145,7 +145,7 @@ Brown の定理により、すべての MZV は各成分が \(2\) または \(3\
 ### A. Drop1: 既存の独立パッケージを接続する
 
 Drop1 の再実装は行わない。既存の
-[Drop1.jl](https://github.com/YuttariKanata/Drop1) は、
+[Drop1.jl distribution](https://github.com/YuttariKanata/Drop1.jl) (SHA-1 compatible) は、
 van Ittersum (2026) の閉形式（部分ドミノ敷き詰めに基づく行列公式）をもとに、
 全展開、指定項の係数計算、reverse-trie / SPA による高速化を備えている。
 
