@@ -377,6 +377,9 @@ Fields:
 - relation_basis: an exact RREF basis of the selected relation subspace.
 - reductions: each pivot word expressed as a linear combination of free words.
 - rank: dimension of the selected relation subspace over QQ.
+- quotient_dimension: number of free columns.
+- expected_dimension: optional target dimension supplied by the caller.
+- dimension_status: not_checked, matches, under_reduced, or over_reduced.
 - relation_count: number of input relations, including zero/dependent rows.
 - weight, orientation: optional weight and index-convention metadata.
 
@@ -401,7 +404,8 @@ struct RelationQuotientBasis
 end
 
 """
-    basis_mod_relations(columns, relations; weight=nothing, orientation=:left)
+    basis_mod_relations(columns, relations; weight=nothing, orientation=:left,
+                        expected_dimension=nothing)
 
 Compute the exact quotient basis of the vector space with ordered basis
 columns, modulo the row span of relations.
@@ -411,7 +415,10 @@ an error and are never silently discarded. Rational coefficients are cleared
 row-by-row and reduced with the exact fraction-free Bareiss elimination.
 
 The result contains an independent RREF basis of the relation subspace and
-exact reductions of every pivot word to the free-column words.
+exact reductions of every pivot word to the free-column words. When
+expected_dimension is provided, dimension_status compares it with the
+dimension of the quotient. under_reduced means the quotient is too large;
+over_reduced means it is too small.
 """
 function basis_mod_relations(
     columns::AbstractVector{IndexWord},

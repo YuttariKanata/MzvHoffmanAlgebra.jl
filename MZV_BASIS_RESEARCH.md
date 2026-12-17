@@ -69,45 +69,54 @@ V_N/R_N^{\mathrm{selected}},
 
 ### 2.1 ザギエ次元公式を基準にした実装診断
 
-OpenAI は 2026-12-12 に公開した数学研究 family 382 で Schanuel 予想などとともに MZV のザギエ次元公式を結果として掲げ、独立に検査可能な Lean 形式化を公開した。特に \`ComparatorChallenges/ZagierMZV.lean\` の \`zagier_conjecture\` は、重さ \(N\) の MZV が張る \(\mathbb Q\)-空間の次元が
+OpenAI は 2026-12-12 に公開した数学研究 family 382 で Schanuel 予想などとともに MZV のザギエ次元公式を結果として掲げ、独立に検査可能な Lean 形式化を公開した。特に `ComparatorChallenges/ZagierMZV.lean` の `zagier_conjecture` は、重さ \(N\) の MZV が張る \(\mathbb Q\)-空間の次元が
 \[
 d_0=1,\quad d_1=0,\quad d_2=1,\quad d_N=d_{N-2}+d_{N-3}\quad(N\ge3)
 \]
 に一致するという、Google DeepMind Formal Conjectures と同じ命題を対象としている。
 
-Andrew Sutherland (MIT) の 2026-12-14 更新の検証ページでは、OpenAI の challenge と解答がビルドされ、ZagierMZV の比較・Lean kernel 検査などが pass と報告されている。ただしページ自身が注意するように、これは challenge に書かれた形式命題と証明の検査であり、原稿の全解釈を独立査読したことと同義ではない。本実装はこの公式を MZV の期待次元として採用する。
+OpenAI の公式な研究概要 ([openai/math overview](https://github.com/openai/math/blob/main/overview.tex)) は、Schanuel 予想などとともに Zagier の MZV 次元公式を結果として掲げている。Andrew Sutherland (MIT) の 2026-12-14 更新の [検証ページ](https://math.mit.edu/~drew/leopoldt/) では、OpenAI の challenge と解答がビルドされ、ZagierMZV の命題が Google DeepMind の Formal Conjectures と同じであることを確認したうえで、Lean kernel 検査などが pass と報告されている。ただし同ページ自身が注意するように、これは challenge に書かれた形式命題と証明の検査であり、原稿全体の独立査読と同義ではない。本実装はこの公式を MZV の期待次元として採用する。
 
-\`zagier_dimension(N)\` は漸化式を \`BigInt\` で計算する。\`solve_mzv_basis\` の結果には次元予測値・実際の形式商次元・比較状態を保持する。
+`zagier_dimension(N)` は漸化式を `BigInt` で計算する。`solve_mzv_basis` の結果には次元予測値・実際の形式商次元・比較状態を保持する。
 
-- \`:matches\`: 形式商次元が \(d_N\) と一致。
-- \`:under_reduced\`: 形式商次元が \(d_N\) より大きい。採用した関係式族がまだ不十分。
-- \`:over_reduced\`: 形式商次元が \(d_N\) より小さい。真の MZV 関係式を超えて消去している可能性があり、関係式生成または実装を要調査。
-- \`:not_checked\`: 一般の \`basis_mod_relations\` で期待次元を与えていない。
+- `:matches`: 形式商次元が \(d_N\) と一致。
+- `:under_reduced`: 形式商次元が \(d_N\) より大きい。採用した関係式族がまだ不十分。
+- `:over_reduced`: 形式商次元が \(d_N\) より小さい。真の MZV 関係式を超えて消去している可能性があり、関係式生成または実装を要調査。
+- `:not_checked`: 一般の `basis_mod_relations` で期待次元を与えていない。
 
-選択した関係式がすべて正しい MZV 関係式なら、商空間は MZV 空間へ全射するため、その次元は \(d_N\) 以上でなければならない。したがって \`:over_reduced\` は小さい重さでも見逃してはいけない。逆に \`:matches\` は次元の整合性を示すが、個々の入力関係式が正しいことを単独で証明するものではない。
+選択した関係式がすべて正しい MZV 関係式なら、商空間は MZV 空間へ全射するため、その次元は \(d_N\) 以上でなければならない。したがって `:over_reduced` は小さい重さでも見逃してはいけない。逆に `:matches` は次元の整合性を示すが、個々の入力関係式が正しいことを単独で証明するものではない。
 
 重さ 0 は空 index を単位元として含み、\(d_0=1\) と整合させる。重さ 1 は許容 index が存在せず、\(d_1=0\) である。
 
 ## 3. 数学的に確立している範囲と未解決点
 
-### 3.1 Zagier の次元予想
+### 3.1 Zagier の次元公式
 
 \[
 d_0=1,\quad d_1=0,\quad d_2=1,\qquad
-d_N=d_{N-2}+d_{N-3}
+d_N=d_{N-2}+d_{N-3}\quad(N\ge3)
 \]
 
-とする。Zagier 予想は \(\dim_{\mathbb Q}\mathcal Z_N=d_N\) である。
-Deligne–Goncharov と Terasoma により上界
-\(\dim_{\mathbb Q}\mathcal Z_N\le d_N\) は証明済みだが、
-対応する下界、すなわち実数 MZV の必要な線形独立性は未解決である。
+OpenAI が公開した Lean 形式化は、重さ \(N\) の admissible MZV が張る
+\(\mathbb Q\)-ベクトル空間の次元が \(d_N\) に等しいという命題を対象にする。
+MIT の独立検査ページでは、challenge の命題が Formal Conjectures の
+ZagierMZV.zagier_conjecture と一致し、Lean kernel 検査が pass したと報告されている。
+したがって本リポジトリでは、この次元公式を単なる予想値ではなく、
+solve_mzv_basis の検証 target として扱う。
 
-### 3.2 Hoffman の \(\{2,3\}\) 生成系
+従来から知られていた Deligne–Goncharov と Terasoma による上界
+\(\dim_{\mathbb Q}\mathcal Z_N\le d_N\) と合わせると、新しい結果が担うのは
+対応する下界である。なお独立検査ページの検査対象は形式化された challenge
+そのものであり、原稿全体への独立した数学的査読とは区別する。
+
+### 3.2 Hoffman 的 \(\{2,3\}\) 基底
 
 Brown の定理により、すべての MZV は各成分が \(2\) または \(3\) の Hoffman index による
 有理数線形結合で表せる。重さ \(N\) の Hoffman index の個数は \(d_N\) である。
-ただし Brown の定理そのものは、係数を明示計算するアルゴリズムを与えない。
-また、数値的 MZV の独立性を証明したものでもない。
+Zagier の次元公式と合わせると、重さ \(N\) の Hoffman \(\{2,3\}\) index は
+同じ重さの MZV 空間を張るだけでなく、個数が次元と一致するため線形独立でもある。
+従ってそれらは基底をなす。ただし Brown の定理自体は、任意の添字をこの基底へ
+明示的に変換するアルゴリズムを与えるわけではない。
 
 ### 3.3 近年の明示的な還元法
 

@@ -81,7 +81,7 @@ Pkg.test()
 
 `zagier_dimension(weight)` は (d_0=1,d_1=0,d_2=1,d_n=d_{n-2}+d_{n-3}) を `BigInt` で計算します。`
 
-`solve_mzv_basis(weight; orientation=:left)` は、現行の実験的関係式生成器 `solve_mzv2` が作る関係式族について、この形式商を計算するラッパーです。返る `basis_indices` は「採用した関係式族で割った商空間」の基底です。OpenAI のザギエ次元公式を基準に、実際の商次元と (d_N) の比較も結果に記録します。詳細な数学的範囲と未解決点は [`MZV_BASIS_RESEARCH.md`](MZV_BASIS_RESEARCH.md) を参照してください。
+`solve_mzv_basis(weight; orientation=:left)` は、現行の実験的関係式生成器 `solve_mzv2` が作る関係式族について、この形式商を計算するラッパーです。返る `basis_indices` は「採用した関係式族で割った商空間」の基底です。OpenAI によるザギエ次元公式の証明を基準に、実際の商次元と (d_N) の比較も結果に記録します。詳細な数学的範囲と未解決点は [`MZV_BASIS_RESEARCH.md`](MZV_BASIS_RESEARCH.md) を参照してください。
 
 ## 8. 第2章を実装するとき
 
