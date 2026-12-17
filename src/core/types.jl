@@ -45,7 +45,7 @@ abstract type AbstractOp end
 """
     OpUp(n=1)
 
-Increase the index entry at the selected end when applied to an index.
+作用させる側に応じて、添字の先頭成分または末尾成分を cnt だけ増やします。
 """
 struct OpUp    <: AbstractOp
     cnt::Int
@@ -53,7 +53,7 @@ end   # ↑
 """
     OpDown(n=1)
 
-Decrease the index entry at the selected end when applied to an index.
+作用させる側に応じて、添字の先頭成分または末尾成分を cnt だけ減らします。結果が正とは限りません。
 """
 struct OpDown  <: AbstractOp
     cnt::Int
@@ -61,7 +61,7 @@ end   # ↓
 """
     OpLeft(n=1)
 
-Insert n entries equal to one at the left end of an index.
+インデックスの左端に 1 を n 個追加します。
 """
 struct OpLeft  <: AbstractOp
     cnt::Int
@@ -69,7 +69,7 @@ end   # ←
 """
     OpRight(n=1)
 
-Insert n entries equal to one at the right end of an index.
+インデックスの右端に 1 を n 個追加します。
 """
 struct OpRight <: AbstractOp
     cnt::Int
@@ -77,7 +77,7 @@ end   # →
 """
     OpMinus(n=1)
 
-Remove up to n entries from the selected end of an index.
+作用させる側の端から最大 n 個の成分を取り除きます。
 """
 struct OpMinus <: AbstractOp
     cnt::Int
@@ -85,7 +85,7 @@ end   # -
 """
     OpTau(n=1)
 
-Represent repeated application of the duality operation.
+標準双対を cnt 回適用する演算子です。双対は involution なので回数の偶奇で簡約されます。
 """
 struct OpTau   <: AbstractOp
     cnt::Int
@@ -93,7 +93,7 @@ end   # τ
 """
     OpEta(n=1)
 
-Represent repeated application of Hoffman duality.
+Hoffman 双対を cnt 回適用する演算子です。
 """
 struct OpEta   <: AbstractOp
     cnt::Int
@@ -101,7 +101,7 @@ end   # η
 """
     OpPhi(n=1)
 
-Represent repeated application of Landen duality.
+Landen 双対を cnt 回適用する演算子です。
 """
 struct OpPhi   <: AbstractOp
     cnt::Int
@@ -112,8 +112,7 @@ end   # φ
     OpDeriv(n)
     OpDeriv(count, n)
 
-Represent repeated application of the derivation indexed by n. The one-argument
-constructor represents one application.
+次数 n の導分を cnt 回適用する演算子です。1引数コンストラクタ OpDeriv(n) は1回の適用を表します。
 """
 struct OpDeriv <: AbstractOp
     cnt::Int
@@ -127,8 +126,7 @@ OpDeriv(n::Int) = OpDeriv(n,1)
 """
     Operator(ops)
 
-A normalized composition of elementary index operators. Operators are
-composed with multiplication and applied with left_act or right_act.
+基本的な添字演算子を正規化した合成です。演算子同士は * で合成し、Index には左側または右側から作用させます。隣接する演算子は構築時に簡約されます。
 """
 struct Operator
     ops::Vector{AbstractOp}

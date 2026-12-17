@@ -85,8 +85,9 @@ end
     dual(h::Hoffman) -> Hoffman
     dual(i::Index; orientation::Symbol=:left) -> Index
 
-Computes the standard dual of a Hoffman element or Index element.
-For Hoffman words, it reverses the word and swaps x and y.
+標準双対を計算します。Hoffman 表記では語の順序を反転し、各文字 x と y（内部表現 0 と 1）を交換します。
+Index 表記では orientation に対応した添字の双対を返します。語・線形結合の両方に対応します。
+Index 入力の orientation は :left / :right（既定値 :left）です。
 """
 function dual(h::Hoffman; ks...)::Hoffman
     new_terms = Dict{HoffmanWord, Rational{BigInt}}()
@@ -131,8 +132,8 @@ end
 """
     Hoffman_dual(h::Hoffman; orientation::Symbol=:left) -> Hoffman
 
-Computes the Hoffman dual of `h`.
-This is an automorphism that fixes `y` (at the "divergent" end) and swaps `x` and `y` elsewhere.
+Hoffman 双対を計算します。Hoffman 語の一方の端にある y を固定し、それ以外の文字 x と y を交換する写像です。
+:left では左端、:right では右端を固定します。Index 入力も同じ orientation で Hoffman 表記へ変換して処理します。
 """
 function Hoffman_dual(h::Hoffman; orientation::Symbol=:left)::Hoffman
     new_terms = Dict{HoffmanWord, Rational{BigInt}}()
@@ -186,7 +187,8 @@ end
 """
     Landen_dual(h::Hoffman; orientation::Symbol=:left) -> Hoffman
 
-Computes the Landen dual of `h`.
+Landen 双対を計算します。Hoffman 表記では各文字の像を x+y または -y とする代数写像を適用し、
+一般には単一の語ではなく Hoffman の線形結合を返します。Index 入力は Hoffman 表記を経由して同じ orientation で戻します。
 """
 function Landen_dual(h::Hoffman; orientation::Symbol=:left)::Hoffman
     s = zero(Hoffman)
@@ -238,7 +240,8 @@ end
     starword_to_word(h::Hoffman; orientation::Symbol=:left) -> Hoffman
     starword_to_word(i::Index; orientation::Symbol=:left) -> Index
 
-Converts a "star-word" (representing a Multiple Zeta Star Value) to a linear combination of standard words.
+star-word（等号付き多重ゼータ値を表す語）を通常の Hoffman / Index 語の線形結合へ展開します。
+入力と同じ表記の線形結合を返します。Index 入力では orientation に従って Hoffman 表記との変換を行います。
 """
 function starword_to_word(h::Hoffman; orientation::Symbol=:left)::Hoffman
     s = zero(Hoffman)

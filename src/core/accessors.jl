@@ -35,7 +35,7 @@ const _upper_represent = Base.RefValue{Bool}(false)
 """
     upper_represent(val::Bool)
 
-Sets whether to use superscript notation (e.g., ∂₁²) for operators in output.
+演算子の表示を上付き数字（例: ∂₁²）にするかどうかを設定します。設定はモジュール全体で共有され、以後の show 表示に反映されます。
 """
 upper_represent(val::Bool) = (_upper_represent[] = val)
 
@@ -324,7 +324,7 @@ show(io::IO, r::Poly) = show(io, MIME("text/plain"), r)
 """
     sortedprint(obj)
 
-Prints the element with terms sorted by word length/weight for easier reading.
+Hoffman、Index、または Poly の各項を、語長・重さ・次数に基づいて整列して標準出力へ表示します。戻り値はありません。値そのものは変更しません。
 """
 function sortedprint(w::Hoffman)
     if iszero(w)

@@ -12,11 +12,14 @@
     shuffle_product(a::Hoffman, b::Hoffman)
     shuffle_product(a::Index, b::Index; orientation::Symbol=:left)
 
-Computes the shuffle product of two elements.
-The shuffle product is defined on the Hoffman algebra (words of 0 and 1).
-For `Index` elements, they are converted to `Hoffman` elements based on the `orientation`, multiplied, and converted back.
+Hoffman 語の shuffle 積を計算します。各語について全ての interleaving を列挙し、同じ語に集まる項の係数を厳密に合算します。
+Index の入力では指定された orientation に従って Hoffman 表記へ変換してから計算します。
 
-Aliases: `ш`, `⨝`
+- Index 入力の orientation は :left または :right（既定値 :left）。
+- Hoffman 入力では Hoffman 語の shuffle 積を直接計算します。
+- IndexWord / HoffmanWord と線形結合の混在にも対応します。
+
+返り値は入力と同じ表記の線形結合です。別名は ш と ⨝ です。
 """
 function shuffle_product(a::Hoffman, b::Hoffman; kw...)::Hoffman
     new_terms = Dict{HoffmanWord, Rational{BigInt}}()
@@ -37,7 +40,7 @@ end
 """
     shuffle_product(a::Index, b::Index; orientation::Symbol=:left)
 
-Optimized shuffle product for Index using monomial_sh_i.
+Index 表記のまま専用ルーチン monomial_sh_i を用いて shuffle 積を計算します。orientation は :left または :right を指定し、既定値は :left です。返り値は Index です。
 """
 function shuffle_product(a::Index, b::Index; orientation::Symbol=:left)::Index
     if orientation !== :left && orientation !== :right
@@ -64,11 +67,11 @@ end
     stuffle_product(a::Index, b::Index)
     stuffle_product(a::Hoffman, b::Hoffman; orientation::Symbol=:left)
 
-Computes the stuffle (harmonic) product of two elements.
-The stuffle product is defined on the Index algebra (words of integer indices).
-For `Hoffman` elements, they are converted to `Index` elements based on the `orientation`, multiplied, and converted back.
+Index 語の stuffle（調和積）を計算します。再帰的な quasi-shuffle では、先頭成分を別々に残す場合に加え、
+両方の先頭成分を足して1成分にまとめる場合も加算します。
 
-Alias: `∗`
+Hoffman 入力では orientation に従って Index 表記へ変換してから積を計算し、Hoffman 表記に戻します。
+Index 入力は Index のまま計算します。別名は ∗ です。
 """
 function stuffle_product(a::Index, b::Index; kw...)::Index
     new_terms = Dict{IndexWord, Rational{BigInt}}()
@@ -96,10 +99,10 @@ end
     star_stuffle_product(a::Index, b::Index; orientation::Symbol=:left)
     star_stuffle_product(a::Hoffman, b::Hoffman; orientation::Symbol=:left)
 
-Computes the star-stuffle product of two elements.
-This corresponds to the product of Multiple Zeta Star Values (MZSV).
-
-Alias: `⋆`
+等号付き多重ゼータ値（MZSV）に対応する star-stuffle 積を計算します。Index 入力では quasi-shuffle の項に
+深さに応じた符号を付けて合算します。Hoffman 入力では orientation に従って Index 表記へ変換してから計算し、
+Hoffman 表記へ戻します。IndexWord / HoffmanWord と線形結合の混在にも対応します。
+別名は ⋆ です。
 """
 function star_stuffle_product(a::Index, b::Index; kw...)::Index
     new_terms = Dict{IndexWord, Rational{BigInt}}()
@@ -333,8 +336,9 @@ end
 """
     shuffle_pow(a, n::Integer)
 
-Computes the n-th power of `a` with respect to the shuffle product.
-`a ш a ш ... ш a`
+shuffle 積に関する n 乗を計算します。n は非負整数で、n=0 では単位元を返します。
+Hoffman / Index の線形結合、および各 Word 型に対応します。Index 入力の orientation は :left または :right です。
+計算では二乗の最適化を用いる場合があります。
 """
 function shuffle_pow(a::Hoffman, n::Integer; kw...)
     # Heuristic: if a is sparse (e.g. x+y), iterative multiplication is faster
@@ -362,8 +366,8 @@ end
 """
     stuffle_pow(a, n::Integer)
 
-Computes the n-th power of `a` with respect to the stuffle product.
-`a ∗ a ∗ ... ∗ a`
+stuffle 積に関する n 乗を計算します。n は非負整数で、n=0 では Index または Hoffman の単位元を返します。
+Hoffman / Index の線形結合、および各 Word 型に対応します。Hoffman 入力では orientation による表記変換を行います。
 """
 function stuffle_pow(a::Index, n::Integer; kw...)
     if length(a) <= 2
@@ -385,8 +389,8 @@ end
 """
     star_stuffle_pow(a, n::Integer)
 
-Computes the n-th power of `a` with respect to the star-stuffle product.
-`a ⋆ a ⋆ ... ⋆ a`
+star-stuffle 積に関する n 乗を計算します。n は非負整数で、n=0 では単位元を返します。
+Hoffman / Index の線形結合、および各 Word 型に対応します。Hoffman 入力では orientation による表記変換を行います。
 """
 function star_stuffle_pow(a::Index, n::Integer; kw...)
     if length(a) <= 2
@@ -416,9 +420,9 @@ end
 """
     st_index1_pow(n::Int) -> Index
 
-Computes the stuffle product of Index(1) with itself n times: (1) * ... * (1).
-This is equal to sum_{compositions of n} (n! / prod(parts!)) * Index(composition).
-Used for regularization polynomials.
+Index(1) の n 回 stuffle 積を計算します。結果は n の全ての正整数分割（composition）c に対し、
+n! / prod(cᵢ!) を係数とする Index(c) の和です。stuffle 正規化多項式の生成に用います。
+n=0 では単位元を返し、負の n は DomainError になります。
 """
 function st_index1_pow(n::Int)::Index
     if n < 0
@@ -454,9 +458,8 @@ end
 """
     sh_y_pow(n::Int) -> Hoffman
 
-Computes the shuffle product of y with itself n times: y ш ... ш y.
-This is equal to n! * y^n.
-Used for regularization polynomials.
+Hoffman 生成元 y の n 回 shuffle 積を計算します。結果は n! 倍の y^n です。
+shuffle 正規化多項式の生成に用います。n=0 では単位元を返し、負の n は DomainError になります。
 """
 function sh_y_pow(n::Int)::Hoffman
     if n < 0

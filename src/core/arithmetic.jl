@@ -246,7 +246,13 @@ literal_pow(::typeof(^), x::Union{Hoffman, Index, Poly}, ::Val{2}) = x*x
 literal_pow(::typeof(^), x::Union{Hoffman, Index, Poly}, ::Val{3}) = x*x*x
 
 # degree shift
-""" r , n -> r T^n """
+"""
+    shift_degree(poly::Poly{A}, n::Int) -> Poly{A}
+
+多項式の各項の次数 d を d+n に移します。係数は変更せず、T の指数だけを一様に平行移動します。
+負の n も許され、係数型 A は保持されます。
+"""
+
 function shift_degree(r::Poly{A},n::Int)::Poly{A} where A
     return Poly{A}(Dict{Int, A}(d+n => h for (d, h) in r.terms))
 end

@@ -111,6 +111,16 @@ const _Operator_to_String_Table = Dict{DataType, String}(
 
 const _RE_DERIV = r"^∂(\d+)$"
 
+"""
+    str_to_op(symbol; n=1)
+    str_to_op((symbol, n))
+
+記号から基本演算子を生成します。矢印は添字成分の増減・端への 1 の追加を表し、
+τ・η・φ・∂n は双対・Hoffman 双対・Landen 双対・導分を表します。
+
+導分は `"∂3"` のように次数を文字列に含めて指定します。通常の記号では第2引数
+n が反復回数です。対応しない記号を渡すと辞書検索の例外が発生します。
+"""
 @inline function str_to_op(sym::AbstractString,n::Int = 1)::AbstractOp
     m = match(_RE_DERIV, sym)
     if m !== nothing
@@ -128,6 +138,16 @@ end
     return _String_to_Operator_Table[t[1]](t[2])
 end
 
+"""
+    clean(ops)
+
+演算子列を正規化します。符号付きの減算演算子を増加演算子へ直し、隣接する同種演算子を
+まとめます。双対 τ は2回で恒等写像になるため偶奇で簡約し、同じ次数の導分も
+反復回数を合算します。
+
+戻り値は正規化された Vector{AbstractOp} です。通常は Operator のコンストラクタが
+内部で呼び出すため、利用者が直接呼ぶ必要はありません。
+"""
 @inline function clean(ops_in::Vector{<:AbstractOp})::Vector{AbstractOp}
     isempty(ops_in) && return AbstractOp[]
 
@@ -343,6 +363,18 @@ isone(w::Hoffman)::Bool          = length(w) == 1 && haskey(w,HoffmanWord()) && 
 isone(i::Index)::Bool            = length(i) == 1 && haskey(i,IndexWord()) && isone(i[IndexWord()])
 isone(r::Poly)::Bool             = length(r) == 1 && haskey(r,0) && isone(r[0])
 
+"""
+    is_admissible(index; orientation=:left)
+
+線形結合に含まれるすべての非空 IndexWord が、指定された語順で収束条件を満たすか判定します。
+
+- orientation=:left: 各添字の最後の成分が 2 以上。
+- orientation=:right: 各添字の最初の成分が 2 以上。
+
+Hoffman 表記では :left で 1…0、:right で 0…1 という語の端点条件に対応します。
+空語は単位元として許容されます。ゼロ元も空の台を持つため true です。
+未知の orientation には ArgumentError を投げます。
+"""
 function is_admissible(idx::Index; orientation::Symbol = :left)::Bool
     if orientation === :left # z_k = y*x^{k-1}
         for w in keys(idx)
@@ -415,15 +447,47 @@ one(::Index) = one(Index)
 one(::Hoffman) = one(Hoffman)
 one(::Poly{A}) where A = one(Poly{A})
 
+"""
+    is_monomial(expr)
+
+形式的な線形結合または多項式が、非零項をちょうど1つ持つか判定します。
+AbstractWord の各語は、それ自体が単項式なので常に true です。
+係数が 1 であることまでは要求しません。
+"""
 is_monomial(i::Index)::Bool        = length(i) == 1
 is_monomial(w::Hoffman)::Bool      = length(w) == 1
 is_monomial(w::AbstractWord)::Bool = true
 is_monomial(r::Poly)::Bool         = length(r) == 1
 
+"""
+    is_hoffmanword(value)
+
+引数が正確に HoffmanWord 型かを判定します。
+"""
 is_hoffmanword(a)::Bool    = typeof(a) === HoffmanWord
+"""
+    is_hoffman(value)
+
+引数が正確に Hoffman 型かを判定します。
+"""
 is_hoffman(a)::Bool        = typeof(a) === Hoffman
+"""
+    is_indexword(value)
+
+引数が正確に IndexWord 型かを判定します。
+"""
 is_indexword(a)::Bool      = typeof(a) === IndexWord
+"""
+    is_index(value)
+
+引数が正確に Index 型かを判定します。
+"""
 is_index(a)::Bool          = typeof(a) === Index
+"""
+    is_zetaexpr(value)
+
+引数の型が ZetaExpr のサブタイプかを判定します。
+"""
 is_zetaexpr(a)::Bool       = typeof(a) <:  ZetaExpr
 
 
@@ -431,7 +495,14 @@ is_zetaexpr(a)::Bool       = typeof(a) <:  ZetaExpr
 ############## Base Functions #####################################################################
 
 # index compressor
-""" example (1,1,0,0,1,0) -> [1,3,2] """
+"""
+    idxprs(word::HoffmanWord)
+
+:left 規約 zₖ=yx^{k-1} に従い、Hoffman 語を IndexWord の成分列へ変換します。
+たとえば HoffmanWord(1,1,0,0,1,0) は [1,3,2] になります。
+入力語は y で始まる必要があります。
+"""
+
 @inline function idxprs(w::HoffmanWord)::Vector{Int}
     n2 = count(==(1), w)
     v = Vector{Int}(undef,n2)
@@ -446,7 +517,14 @@ is_zetaexpr(a)::Bool       = typeof(a) <:  ZetaExpr
     end
     return v
 end
-""" example (0,1,0,0,1,1) -> [2,3,1] """
+"""
+    idxprs_r(word::HoffmanWord)
+
+:right 規約 zₖ=x^{k-1}y に従い、Hoffman 語を IndexWord の成分列へ変換します。
+たとえば HoffmanWord(0,1,0,0,1,1) は [2,3,1] になります。
+入力語は y で終わる必要があります。
+"""
+
 @inline function idxprs_r(w::HoffmanWord)::Vector{Int}
     n2 = count(==(1), w)
     v = Vector{Int}(undef,n2)
@@ -464,7 +542,13 @@ end
     return v
 end
 # index expander
-""" example [1,3,2] -> (1,1,0,0,1,0) """
+"""
+    idxdprs(index)
+
+:left 規約の正整数列を Hoffman 語へ展開します。各成分 k は yx^{k-1} に対応します。
+たとえば [1,3,2] は HoffmanWord(1,1,0,0,1,0) になります。
+"""
+
 @inline function idxdprs(v::Vector{Int})::HoffmanWord
     # 総長さを一度に計算してから確保
     total_len = sum(v)
@@ -477,7 +561,13 @@ end
     end
     return HoffmanWord(Tuple(w))
 end
-""" example [2,3,1] -> (0,1,0,0,1,1) """
+"""
+    idxdprs_r(index)
+
+:right 規約の正整数列を Hoffman 語へ展開します。各成分 k は x^{k-1}y に対応します。
+たとえば [2,3,1] は HoffmanWord(0,1,0,0,1,1) になります。
+"""
+
 @inline function idxdprs_r(v::Vector{Int})::HoffmanWord
     # 総長さを一度に計算してから確保
     total_len = sum(v)

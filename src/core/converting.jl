@@ -108,6 +108,13 @@ end
 IndexWord(a::Int...)::IndexWord = IndexWord(a)
 IndexWord(m::IndexWord)::IndexWord = m
 
+"""
+    index(entries...) -> IndexWord
+
+整数を成分とするインデックス語を構築する簡便関数です。
+返り値は線形結合型 Index ではなく、単一の語 IndexWord です。
+Index の線形結合を作る場合は Index(entries...) を使います。
+"""
 index(s...)::IndexWord = IndexWord(s...)    # = Index(s...)にするべき？
 # TODO: MonoIndex for hrm shf mpl 
 

@@ -20,21 +20,91 @@ export left_act, right_act, ⬆️, ➡️, ⬇️, ⬅️, ➖, up, right, down
 ############## Operator Constants #################################################################
 
 
+"""
+    ⬆️, up
+
+OpUp の別名です。作用させる側に応じて、添字の先頭成分または末尾成分を指定回数だけ増やします。
+"""
 const ⬆️    = OpUp
+"""
+    ➡️, right
+
+OpRight の別名です。添字の右端に 1 を指定回数追加します。
+"""
 const ➡️    = OpRight
+"""
+    ⬇️, down
+
+OpDown の別名です。作用させる側に応じて、添字の先頭成分または末尾成分を指定回数だけ減らします。
+"""
 const ⬇️    = OpDown
+"""
+    ⬅️, left
+
+OpLeft の別名です。添字の左端に 1 を指定回数追加します。
+"""
 const ⬅️    = OpLeft
+"""
+    ➖, minus
+
+OpMinus の別名です。作用させる側の端から指定個数の成分を取り除きます。
+"""
 const ➖    = OpMinus
+"""
+    up(n=1)
+
+OpUp を構築します。Index に左側から作用させると先頭成分を、右側から作用させると末尾成分を n 増やします。
+"""
 const up    = OpUp
+"""
+    right(n=1)
+
+OpRight を構築し、インデックスの右端に 1 を n 個追加します。
+"""
 const right = OpRight
+"""
+    down(n=1)
+
+OpDown を構築します。Index に左側から作用させると先頭成分を、右側から作用させると末尾成分を n 減らします。
+"""
 const down  = OpDown
+"""
+    left(n=1)
+
+OpLeft を構築し、インデックスの左端に 1 を n 個追加します。
+"""
 const left  = OpLeft
+"""
+    minus(n=1)
+
+OpMinus を構築し、作用させる側の端から最大 n 個の成分を取り除きます。
+"""
 const minus = OpMinus
+"""
+    τ(n=1)
+
+標準双対を n 回適用する OpTau を構築します。双対は involution なので2回の作用は恒等写像です。
+"""
 const τ     = OpTau
 const 𖼷     = OpTau
+"""
+    η(n=1)
+
+Hoffman 双対を n 回適用する OpEta を構築します。
+"""
 const η     = OpEta
 const ⋁     = OpEta
+"""
+    φ(n=1)
+
+Landen 双対を n 回適用する OpPhi を構築します。
+"""
 const φ     = OpPhi
+"""
+    ∂(n)
+
+次数 n の導分を1回適用する OpDeriv(1,n) を構築します。反復回数も指定する場合は OpDeriv(count,n) を使います。
+"""
 const ∂     = OpDeriv
 
 
@@ -43,6 +113,15 @@ const ∂     = OpDeriv
 
 ############################## left_act ##############################
 
+"""
+    left_act(op, index)
+    left_act(op, word::IndexWord)
+
+演算子をインデックスの左端側から作用させます。Up/Down は先頭成分を変更し、
+Left/Minus は左端に 1 を挿入するか成分を取り除きます。Tau/Eta/Phi/Deriv も左作用として
+適用できます。Index 入力には Index を返し、IndexWord 入力は演算子に応じて IndexWord
+または Index を返します。
+"""
 function left_act(op::OpMinus, t::Index)::Index
     r = Index()
     for (w,c) in t.terms
@@ -190,6 +269,13 @@ end
 
 ############################## right_act ##############################
 
+"""
+    right_act(op, index::Index)
+
+演算子をインデックスの右端側から作用させます。現行実装では Up/Down による末尾成分の
+増減、Right による右端への 1 の追加、Minus による右端成分の削除を扱います。
+戻り値は Index です。
+"""
 function right_act(op::OpMinus, t::Index)::Index
     r = Index()
     for (w,c) in t.terms
@@ -299,6 +385,14 @@ end
 ###################################################################################################
 ############## Operator functions related to word #################################################
 
+"""
+    WordtoOperator(word::IndexWord) -> Operator
+
+IndexWord を生成する演算子列を構築します。返される Operator は、空語に右から作用させると
+元の word を生成します。たとえば
+`IndexWord() * WordtoOperator(IndexWord(2, 1)) == IndexWord(2, 1)`
+となります。
+"""
 function WordtoOperator(w::IndexWord)::Operator
     r = Operator()
     lw = length(w)

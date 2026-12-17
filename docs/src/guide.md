@@ -1,291 +1,320 @@
 # 利用ガイド
 
-**MzvHoffmanAlgebra.jl** は、多重ゼータ値（Multiple Zeta Values; MZV）に関する代数計算を行う Julia パッケージです。
+`MzvHoffmanAlgebra.jl` は、多重ゼータ値（Multiple Zeta Values; MZV）に関する**厳密な形式代数計算**を行う Julia パッケージです。数値を近似するのではなく、Hoffman 語・インデックス・それらの有限線形結合を、有理数係数のまま操作します。
 
-多重ゼータ値そのものを小数で近似するのではなく、Hoffman 代数やインデックスを使った**形式的な式を、有理数係数のまま厳密に計算する**ことを目的としています。シャッフル積・スタッフル積、正規化、双対性や導分などの関係式を扱えます。
+このページでは、導入から代表的な計算までを順に説明します。関数・型の引数や返り値の詳細は [API リファレンス](api.md)を参照してください。
 
----
+## 1. インストールと読み込み
 
-## 0. インストール
-
-現在、公式レジストリには登録されていないため、GitHub の URL を指定してインストールします。
-
-### 方法1：Julia の REPL からインストール（推奨）
-
-1. Julia を起動します。
-2. `]` キーを押してパッケージモードに入ります。
-3. 次のコマンドを実行します。
+Julia REPL で `]` を押してパッケージモードに入り、次を実行します。
 
 ```julia
 add https://github.com/YuttariKanata/MzvHoffmanAlgebra.jl
 ```
 
-4. インストール後、Backspace キーで通常の `julia>` プロンプトに戻ります。
+通常の REPL に戻って読み込みます。
 
-### 方法2：Julia コードからインストール
+```julia
+using MzvHoffmanAlgebra
+```
 
-スクリプトや Jupyter、VS Code などからインストールする場合は、次のように実行します。
+Julia コードからインストールする場合は次のようにします。
 
 ```julia
 using Pkg
 Pkg.add(url="https://github.com/YuttariKanata/MzvHoffmanAlgebra.jl")
 ```
 
-### インストールの確認
+## 2. まず使ってみる
+
+`Index(2, 1)` は、インデックス `(2,1)` に対応する**形式元**です。数値としての多重ゼータ値を計算するものではありません。
 
 ```julia
-using MzvHoffmanAlgebra
+z = Index(2, 1)
+
+# Hoffman 表記へ変換して、同じ規約で戻す
+h = Hoffman(z; orientation=:right)
+z_again = Index(h; orientation=:right)
+
+@assert z_again == z
 ```
 
-エラーが出ずに読み込めれば、インストールは完了です。
-
-### アップデート
-
-GitHub 上の最新版を取り込むには、パッケージモードで次を実行します。
-
-```julia
-update MzvHoffmanAlgebra
-```
-
----
-
-## まず使ってみる
-
-`Index` はインデックスに対応する形式的な多重ゼータ値を表します。たとえば `Index(2, 1)` は、数値として評価された値ではなく、インデックス $(2,1)$ に対応する形式元です。
-
-```julia
-using MzvHoffmanAlgebra
-
-z21 = Index(2, 1)
-# 級数表示に対応するスタッフル積
-stuffle_product(Index(2), Index(3))
-
-# インデックス表記と Hoffman 表記の相互変換
-h = Hoffman(z21; orientation=:right)
-Index(h; orientation=:right)
-```
-
-積の結果や変換結果は、浮動小数点数ではなく有理数係数の形式的な線形結合として得られます。
-
----
-
-## Drop1 による添字還元
-
-[Drop1.jl](https://github.com/YuttariKanata/Drop1.jl) (SHA-1-compatible distribution) を利用して、許容添字を全成分が2以上の添字の整数係数線形結合へ還元できます。
-
-```julia
-drop1_reduce(Index(1, 3))
-# Index(4) - Index(2, 2)
-
-drop1_reduce(Index(3, 1); orientation=:right)
-# 同じ MZV を :right convention で表した入力
-```
-
-`drop1_reduce` は `IndexWord` と `Index` の両方を受け取り、`Index` の線形結合にも係数を保ったまま作用します。係数は `Rational{BigInt}` で厳密に保持されます。数値評価は行いません。
-
-`orientation=:left` は末尾が2以上、`orientation=:right` は先頭が2以上の添字を受け付けます。Drop1 本体の計算オプションとして `coefficient_backend`、`solver_backend`、`determinize_backend`、`minimize_trie` を指定できます。
-
-## 1. 基本的な表現
-
-本パッケージでは、多重ゼータ値を主に **Hoffman 表記** と **インデックス表記** の2通りで扱います。
-
-| 数学的な対象 | Julia 型 | 例 |
-| :--- | :--- | :--- |
-| Hoffman 語（$x,y$ の語） | `HoffmanWord` | `HoffmanWord(1, 0)` |
-| インデックス（正整数の組） | `IndexWord` | `IndexWord(2, 1)` |
-| Hoffman 語の線形結合 | `Hoffman` | `Hoffman(x*y + y*x)` |
-| インデックスの線形結合 | `Index` | `Index(2, 1) - Index(3)` |
-
-- `HoffmanWord` では $x=0,\ y=1$ として語を表します。
-- `IndexWord` は $(k_1,\ldots,k_r)$ のような正整数列を表します。
-- `Hoffman` と `Index` は、それぞれの表記による有限線形結合です。
-- 係数には `Rational{BigInt}` を用いるため、有理数の計算で丸め誤差は発生しません。
-
-たとえば、
+`Index` と `Hoffman` は有限線形結合を表し、係数は `Rational{BigInt}` で保持されます。
 
 ```julia
 a = Index(2, 1)
 b = 2 * Index(3) - (3//2) * Index(4)
+
+c = a + b
 ```
 
-のように、インデックスを足し引きして形式的な式を構成できます。
+### 語と線形結合
 
----
+| 型 | 意味 | 例 |
+|---|---|---|
+| `HoffmanWord` | 0 と 1 からなる単語 | `HoffmanWord(1, 0)` |
+| `IndexWord` | 正整数列による1つのインデックス | `IndexWord(2, 1)` |
+| `Hoffman` | Hoffman 語の有限線形結合 | `Hoffman(x)` |
+| `Index` | IndexWord の有限線形結合 | `Index(2, 1) - Index(3)` |
+| `Poly{A}` | 係数型 A の形式多項式 | `Poly{Index}` |
 
-## 2. 表記の相互変換と「向き」
+`HoffmanWord` は内部的に `x=0`、`y=1` として語を表します。`IndexWord` はインデックス1つ、`Index` はインデックスの線形結合です。空語 `HoffmanWord()` / `IndexWord()` は代数の単位元に対応します。
 
-Hoffman 代数表記とインデックス表記の対応には、生成元 $z_k$ の定義が関係します。本パッケージでは、変換や積の関数に `orientation` を指定して向きを選択します。
+`index(2, 1)` は `Index` ではなく、単一の語 `IndexWord` を作る簡便関数です。
 
-| 向き | 定義 | $z_2$ の Hoffman 表現 | 収束条件 |
-| :--- | :--- | :--- | :--- |
-| `:left`（デフォルト） | $z_k = yx^{k-1}$ | `10`（$yx$） | 最後の成分 $k_r>1$ |
-| `:right` | $z_k = x^{k-1}y$ | `01`（$xy$） | 最初の成分 $k_1>1$ |
+## 3. 表記の向き（orientation）
 
-講義録や多くの文献で使われる $z_k=x^{k-1}y$ の convention に合わせる場合は、`orientation=:right` を指定してください。
+Hoffman 語とインデックスの対応には2つの規約があります。変換・許容性・一部の積や関係式生成関数で指定します。
 
-### 変換例
+| 値 | 生成元 | admissible 条件 |
+|---|---|---|
+| `:left`（既定値） | \(z_k=yx^{k-1}\) | 最後の成分が 2 以上 |
+| `:right` | \(z_k=x^{k-1}y\) | 最初の成分が 2 以上 |
+
+講義録で一般的な `z_k=x^{k-1}y` の規約を使う場合は `orientation=:right` を指定します。左右の規約はインデックス列の反転で対応するため、異なる規約の式を比較するときは同じ向きに揃えてください。
 
 ```julia
-# インデックス (2, 1) を Hoffman 表記へ変換
+# 右向きの変換
 h = Hoffman(Index(2, 1); orientation=:right)
-
-# Hoffman 表記からインデックス表記へ戻す
 idx = Index(h; orientation=:right)
+
+# admissibility の確認
+is_admissible(Index(2, 1); orientation=:right)  # true
+is_admissible(Index(2, 1); orientation=:left)   # false
 ```
 
----
+`is_admissible` は線形結合の全ての非零項が指定規約で admissible かを判定します。空語は単位元として許容されます。
 
-## 3. 代数演算と積の構造
+## 4. 積
 
-通常の連結と、MZV の積を表すシャッフル積・スタッフル積は別の演算です。
+通常の語の連結と、多重ゼータ値の積である shuffle / stuffle は異なる演算です。
 
-### 連結積
+### Shuffle 積
 
-`HoffmanWord` 同士の `*` は、語をそのまま連結します。
-
-```julia
-x * y       # xy
-x * y * x   # xyx
-```
-
-### 多重ゼータ値に現れる積
-
-| 関数 | 数学的な意味 | 対応する構造 |
-| :--- | :--- | :--- |
-| `shuffle_product` | シャッフル積 | 反復積分表示 |
-| `stuffle_product` | スタッフル積（調和積） | 多重級数表示 |
-| `star_stuffle_product` | 等号付きスタッフル積 | 等号付き多重ゼータ値 |
-
-いずれも線形結合に対して計算できます。`Index` にシャッフル積を適用する場合は、必要に応じて `orientation` を指定します。
+shuffle 積は Hoffman 語の shuffle algebra 上で定義されます。Index 入力の場合は Hoffman 表記を経由するか、専用の Index ルーチンで計算します。
 
 ```julia
 a = Index(2)
 b = Index(3)
 
 shuffle_product(a, b; orientation=:right)
-stuffle_product(a, b)
-star_stuffle_product(a, b)
+shuffle_product(Hoffman(x), Hoffman(y))
 ```
 
-それぞれの記号による記法として、シャッフル積には `ш`・`⨝`、スタッフル積には `∗`、等号付きスタッフル積には `⋆` も用意されています。
+### Stuffle 積
 
----
+stuffle 積（調和積）は多重級数表示に対応する積です。
 
-## 4. 正規化（Regularization）
+```julia
+stuffle_product(Index(2), Index(3))
+stuffle_product(Hoffman(Index(2); orientation=:right),
+                Hoffman(Index(3); orientation=:right);
+                orientation=:right)
+```
 
-インデックスの端に $1$ が現れるなど、通常の級数や反復積分が収束しない場合にも、積の構造と整合する形で正規化を行えます。
+### Star-stuffle 積
 
-- `shuffle_regularization_polynomial`: シャッフル積に基づく正規化多項式を計算します。
-- `stuffle_regularization_polynomial`: スタッフル積に基づく正規化多項式を計算します。
-- `shuffle_regularization` / `stuffle_regularization`: 正規化多項式の定数項を取り出します。
+star-stuffle 積は等号付き多重ゼータ値（MZSV）に対応します。
 
-正規化多項式に現れる $T$ は、発散する $\zeta(1)$ に対応する形式変数です。数値としての値を代入するものではありません。
+```julia
+star_stuffle_product(Index(2), Index(3))
+```
 
-### $\rho$ 写像
+積の別名として、shuffle に `ш`・`⨝`、stuffle に `∗`、star-stuffle に `⋆` を使えます。どの積も係数を `Rational{BigInt}` で厳密に保持します。
 
-`rho` は、スタッフル正規化とシャッフル正規化を結びつける写像です。母関数による定義
+### 積のべき
 
+`shuffle_pow`、`stuffle_pow`、`star_stuffle_pow` は、それぞれの積について非負整数回のべきを計算します。0乗は単位元です。
+
+```julia
+shuffle_pow(Hoffman(x + y), 3)
+stuffle_pow(Index(2), 4)
+star_stuffle_pow(Index(2), 3)
+```
+
+## 5. 正規化
+
+端に 1 が現れるインデックスは通常の級数表示で発散することがあります。パッケージは、積構造と整合する正規化多項式を形式的に計算します。
+
+- `stuffle_regularization_polynomial`: stuffle 積による正規化。
+- `shuffle_regularization_polynomial`: shuffle 積による正規化。
+- `stuffle_regularization` / `shuffle_regularization`: 正規化多項式の定数項を返す。
+
+正規化に現れる `T` は発散する `ζ(1)` に対応する形式変数です。数値を代入する操作ではありません。
+
+```julia
+idx = Index(1, 2)
+
+stuffle_poly = stuffle_regularization_polynomial(idx)
+shuffle_poly = shuffle_regularization_polynomial(idx)
+
+# T^0 の係数（定数項）
+stuffle_value = stuffle_regularization(idx)
+shuffle_value = shuffle_regularization(idx)
+```
+
+### rho 写像
+
+`rho` は stuffle 正規化と shuffle 正規化を結びつける写像です。母関数
 \[
 \rho(e^{Tu})=A(u)e^{Tu},\qquad
-A(u)=\exp\left(\sum_{n\ge 2}\frac{(-1)^n}{n}\zeta(n)u^n\right)
+A(u)=\exp\left(\sum_{n\ge2}\frac{(-1)^n}{n}\zeta(n)u^n\right)
 \]
+に従って、`Poly{Index}` を `Poly{Hoffman}` に変換します。
 
-に従って、多項式を形式的に変換します。
+```julia
+stuffle_poly = stuffle_regularization_polynomial(Index(1, 2))
+shuffle_side = rho(stuffle_poly)
+```
 
 ### 多重ゼータ関数の極の主要部
 
-`mzv_pole_expansion` は、正規化多項式を用いて、一変数多重ゼータ関数の極の主要部に現れる係数を厳密に計算します。
+`mzv_pole_expansion` は、一変数多重ゼータ関数の \(s=0\) 近傍の Laurent 係数を形式的に計算します。既定値は `orientation=:right` で、講義録のインデックス順に対応します。これは数値評価や解析接続を実行する関数ではありません。
 
----
+```julia
+expansion = mzv_pole_expansion(IndexWord(2, 1); orientation=:right)
+expansion.gamma_weighted
+expansion.zeta_laurent
+```
 
-## 5. 関係式・双対性・導分
+## 6. 関係式の生成
 
-多重ゼータ値の間に成り立つ関係式を、形式的な `Index` の線形結合として生成できます。
+関係式生成関数は、多重ゼータ値の間の恒等式を `Index` の線形結合として返します。代表例は次のとおりです。
 
-主な関数は次のとおりです。
+| 関数 | 生成する関係式 |
+|---|---|
+| `duality_relation` / `duality_relations` | 双対性 |
+| `hoffman_relation` / `hoffman_relations` | Hoffman 関係式 |
+| `ohno_relation` / `ohno_relations` | Ohno 関係式 |
+| `derivation_relation` / `derivation_relations` | 導分関係式 |
+| `le_murakami_relation` / `le_murakami_relations` | Le–Murakami 関係式 |
+| `sum_formula_relation` / `sum_formula_relations` | 和公式 |
+| `regularized_double_shuffle_relation` / `regularized_double_shuffle_relations` | 正規化複シャッフル |
 
-- `duality_relation` / `duality_relations`: 双対性関係式
-- `hoffman_relation` / `hoffman_relations`: Hoffman の関係式
-- `ohno_relation` / `ohno_relations`: 大野の関係式
-- `derivation_relation` / `derivation_relations`: 導分関係式
-- `regularized_double_shuffle_relation` / `regularized_double_shuffle_relations`: 正規化複シャッフル関係式
-- `sum_formula_relation` / `sum_formula_relations`: 和公式
-- `le_murakami_relation` / `le_murakami_relations`: Le–Murakami の関係式
+例：
 
-関係式を生成した後、係数や各項を調べたり、他の関係式と組み合わせたりできます。関係式の生成は、関係空間の完全な基底化や線形独立性の証明を自動で行うものではありません。
+```julia
+# 右向きの双対関係式
+duality_relation(IndexWord(2, 1); orientation=:right)
+
+# 重さ4、深さ1の和公式
+sum_formula_relation(4, 1; orientation=:right)
+
+# 重さ4の全ての双対関係式
+duality_relations(4; orientation=:right)
+```
+
+生成された関係式のベクトルは**生成族**です。一般に重複や線形従属が含まれ、生成関数自体は線形独立な基底を返すものではありません。
+
+### 正規化複シャッフル
+
+`regularized_double_shuffle_relation(w1,w0)` は、1つの入力対から得られる shuffle / stuffle 正規化多項式の組を返します。複数の入力対について生成する場合は `regularized_double_shuffle_relations(weight)` を使います。
+
+```julia
+relation = regularized_double_shuffle_relation(
+    IndexWord(1), IndexWord(2); orientation=:right
+)
+relation.shuffle
+relation.stuffle
+```
+
+## 7. Drop1 による添字還元
+
+依存パッケージ [Drop1.jl](https://github.com/YuttariKanata/Drop1.jl) を利用し、admissible index を全成分が 2 以上の添字の整数係数線形結合へ還元できます。
+
+```julia
+drop1_reduce(Index(1, 3))
+# 例: Index(4) - Index(2, 2)
+
+drop1_reduce(Index(3, 1); orientation=:right)
+```
+
+`drop1_reduce` は `IndexWord` と `Index` を受け取り、`Rational{BigInt}` の係数を保持した `Index` を返します。:left では末尾、:right では先頭が 2 以上であることが入力条件です。計算バックエンドは `coefficient_backend`、`solver_backend`、`determinize_backend`、`minimize_trie` で指定できます。
+
+この関数は添字の還元を行うものであり、MZV の小数近似や数値評価を行うものではありません。
+
+## 8. 導分・双対・シフト
 
 ### 双対写像
 
-- `dual`: 標準的な双対写像
-- `Hoffman_dual`: Hoffman 双対
-- `Landen_dual`: Landen 双対
+- `dual`: Hoffman 語を反転し、x と y を交換する標準双対。
+- `Hoffman_dual`: Hoffman 双対。
+- `Landen_dual`: Landen 双対。
+- `starword_to_word`: star-word を通常の語の線形結合に展開。
+
+Index 入力の双対写像では、必要に応じて `orientation` を指定します。
 
 ### 導分
 
-`dell(h, n)` は Hoffman 表記の元 $h$ に導分 $\partial_n$ を作用させます。
-
----
-
-## 6. 演算子
-
-インデックスに対する基本操作を演算子として組み合わせられます。
-
-| 関数 | 作用 |
-| :--- | :--- |
-| `up(n)` | 先頭成分を $n$ 増やす |
-| `down(n)` | 先頭成分を $n$ 減らす |
-| `left(n)` | 左端に $1$ を $n$ 個追加する |
-| `right(n)` | 右端に $1$ を $n$ 個追加する |
-| `minus(n)` | 端の成分を取り除く |
-| `τ` | 双対写像 |
-| `∂(n)` | 導分 |
-
-演算子同士は `*` で合成し、インデックスにも `*` で作用させます。
+`dell(expr,n; orientation)` は導分 ∂ₙ を作用させます。Hoffman 入力は Hoffman、Index 入力は Index を返します。次数 n は正整数です。
 
 ```julia
-op = up(1) * left(1)
-
-op * IndexWord(2, 1)
+dell(Hoffman(Index(2, 1); orientation=:right), 1; orientation=:right)
+derivation_relation(IndexWord(2, 1), 1; orientation=:right)
 ```
 
----
+### シフト
 
-## 7. 表示・確認に便利な機能
-
-- **`sortedprint(obj)`**: 線形結合の各項を重さや語の順序で並べて表示します。
-- **`.sortshow`**: `sortedprint(obj)` と同じ整形表示を呼び出せます。
-- **`T`**: 正規化多項式で使う形式変数です。`3*T^2 + 2*T + 1` のような多項式を記述できます。
+`shift(expr; t)` は \(S^t\) を作用させます。t は整数または有理数を指定でき、厳密な有理数演算を使います。`sharp_shift` は実装上、深さ d に対して \(2^d S^{1/2}\) を適用します。重さではなく深さでスケーリングされる点に注意してください。
 
 ```julia
+shift(HoffmanWord(1, 0, 1); t=1//2)
+sharp_shift(IndexWord(2, 1))
+```
+
+## 9. 演算子
+
+`up(n)`、`down(n)`、`left(n)`、`right(n)`、`minus(n)` などの演算子を `*` で合成できます。演算子を Index に左から作用させるには `left_act`、右から作用させるには `right_act` を使います。全ての演算子が左右両方の作用に対応しているわけではありません。
+
+`WordtoOperator` は IndexWord を生成する演算子列を作ります。
+
+```julia
+op = WordtoOperator(IndexWord(2, 1))
+@assert IndexWord() * op == IndexWord(2, 1)
+```
+
+演算子の表示を上付き数字にするには `upper_represent(true)` を呼び出します。
+
+## 10. 関係式商・Zagier 次元との比較
+
+`basis_mod_relations(columns, relations)` は、指定された有限次元空間を入力関係式の張る部分空間で割り、厳密な形式商を計算します。`solve_mzv_basis(weight)` は現在の実験的関係式生成器を使うラッパーです。
+
+```julia
+result = solve_mzv_basis(4)
+
+result.basis_indices
+result.relation_basis
+result.reductions
+result.quotient_dimension
+result.expected_dimension
+result.dimension_status
+```
+
+`dimension_status` の意味は次のとおりです。
+
+- `:matches`: 形式商次元と Zagier 次元が一致。
+- `:under_reduced`: 形式商が大きく、採用した関係式が不足。
+- `:over_reduced`: 形式商が小さく、誤った関係式または実装の不具合の可能性。
+- `:not_checked`: 期待次元を与えていない。
+
+重要なのは、`:matches` だけで全ての関係式が正しいと証明されるわけではないことです。各関係式の妥当性を別途確認しなければ、数値 MZV 空間の基底だとは結論できません。詳しくは [MZV 基底・関係式の研究ノート](research/mzv_basis.md)を参照してください。
+
+## 11. 表示と確認
+
+`sortedprint(expr)` は線形結合の各項を重さや語長で整列して標準出力へ表示します。`expr.sortshow` でも同じ整形表示を呼び出せます。`T` は正規化多項式の形式変数です。
+
+```julia
+using MzvHoffmanAlgebra
+
 w = Index(1, 2) + Index(3)
+sortedprint(w)
 w.sortshow
+
+3*T^2 + 2*T + 1
 ```
 
----
+## 12. 実装範囲
 
-## 8. 現在の対応範囲
+現在の中心的な対象は MZV の形式代数と関係式生成です。多重ゼータ値の数値評価器、数値積分器、解析接続そのもの、多重 L 値の colored algebra、Gauss 和・Jacobi 和の一般記号計算は未実装です。
 
-現在の中心的な対象は、多重ゼータ値の形式代数と関係式です。
-
-**実装されている主な機能**
-- Hoffman 表記とインデックス表記の変換
-- シャッフル積・スタッフル積・等号付きスタッフル積
-- 正規化多項式と `rho` 写像
-- 双対性、導分、複シャッフルなどの関係式生成
-- 多重ゼータ関数の極の主要部の係数計算
-
-**現時点で対象外の機能**
-- 多重ゼータ値の数値評価や数値積分
-- 多重ゼータ関数の解析接続そのもの
-- 第2章の多重 L 値（色付き Hoffman 語、指標付き積、正規化など）
-- Gauss 和・Jacobi 和の一般的な記号計算
-
-特に第2章の多重 L 値は、MZV に色を付けるだけでは済まない追加の代数構造を持つため、現在の MZV 実装とは区別して設計・実装する予定です。
-
----
-
-## 参考文献
-
-- 荒川恒男・金子昌信『多重ゼータ値入門』
-- M. Hoffman, *The algebra of multiple harmonic series*, Journal of Algebra.
-- K. Ihara, M. Kaneko, and D. Zagier, *Derivation and double shuffle relations for multiple zeta values*, Compositio Mathematica.
+荒川・金子『多重ゼータ値入門』に沿った詳細な棚卸しは[講義録の実装対応表](implementation/lecture_notes.md)を参照してください。
