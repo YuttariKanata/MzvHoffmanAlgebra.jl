@@ -7,6 +7,7 @@ include("test_regularization_independent.jl")
 include("test_chapter1_extensions.jl")
 include("test_basis.jl")
 include("test_api_cleanup.jl")
+include("test_drop1.jl")
 
 # ==========================================
 # Random Generators (from test_heavy.jl)
