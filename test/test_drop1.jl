@@ -34,4 +34,5 @@
     @test_throws DomainError drop1_reduce(IndexWord(2, 1); orientation=:left)
     @test_throws DomainError drop1_reduce(IndexWord(1, 2); orientation=:right)
     @test_throws DomainError drop1_reduce(IndexWord(0, 3))
+    @test_throws ArgumentError drop1_reduce(IndexWord(1, typemax(Int)))
 end
