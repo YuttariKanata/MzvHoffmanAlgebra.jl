@@ -89,3 +89,62 @@ colored type、二種類の積、累積色写像、有限複シャッフル関�
 [`design.md`](design.md) の「MLV 型設計」を参照してください。
 特に、shuffle/stuffle の違いを型階層として表現せず、同一の colored vector space に
 二つの積を定義する方針を維持してください。
+
+
+## 9. API ドキュメントの追加・生成
+
+公開関数や型の説明は、定義の直前に Julia の docstring（`"""` で囲んだ文字列）として記述します。利用者が REPL で `?関数名` と入力したときに表示される説明が、同時に Documenter の API リファレンスにも使われます。
+
+基本形は次のとおりです。
+
+```julia
+"""
+    my_function(index; orientation=:left)
+
+短い一文で、この関数が何を計算するかを説明します。
+
+# Arguments
+- `index`: 入力するインデックス。
+- `orientation`: 添字の向き（`:left` または `:right`）。
+
+# Returns
+計算結果を返します。
+
+# Examples
+```julia
+my_function(Index(2, 1))
+```
+"""
+function my_function(index::Index; orientation::Symbol=:left)
+    # implementation
+end
+```
+
+API として公開する関数・型は、`src/MzvHoffmanAlgebra.jl` の `export` に追加します。docstring だけを書いても export されない限り利用者向け API にはなりません。逆に、内部専用の関数は原則 export せず、必要なら内部 docstring のみを付けます。
+
+### ドキュメントサイトの構成
+
+- `docs/src/guide.md`: 利用者向けの導入・使い方。
+- `docs/src/concepts.md`: 記法や数学的な規約。
+- `docs/src/api.md`: docstring から生成する API リファレンス。
+- `docs/src/` 以下の各分野のページ: 実装対応表、研究ノート、設計・開発資料。
+
+API リファレンスの `@autodocs` が公開された型・定数・関数を自動収集します。公開 API を追加した際は、docstring と export を両方更新してください。新しい解説ページを追加する場合は、`docs/make.jl` の `pages` に登録してナビゲーションへ追加します。
+
+### ローカルでのビルド
+
+リポジトリのルートディレクトリで、初回のみドキュメント環境にローカルパッケージを登録・解決します。
+
+```julia
+using Pkg
+Pkg.develop(path=".")
+Pkg.instantiate()
+```
+
+その後、次のコマンドで HTML を生成します。
+
+```powershell
+julia --project=docs docs/make.jl
+```
+
+生成物は `docs/build/` に置かれます。生成済み HTML は編集せず、必ず `docs/src/` の Markdown とソースコードの docstring を編集してください。CI では Documenter のビルドと doctest を実行し、公開 API の docstring 漏れや相互参照の問題を検出します。
