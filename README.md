@@ -4,11 +4,11 @@
 
 多重ゼータ値の数値評価器ではありません。浮動小数点近似ではなく、形式的な式変形と関係式の生成・検証を主な対象としています。
 
-## ドキュメント
+## Documentation
 
-**[ドキュメントサイト](https://yuttarikanata.github.io/MzvHoffmanAlgebra.jl/)**
+[![Documentation](https://img.shields.io/badge/docs-dev-blue.svg)](https://yuttarikanata.github.io/MzvHoffmanAlgebra.jl/dev)
 
-サイトでは利用ガイド、基本概念、API リファレンス、講義録に沿った実装状況、研究ノート、開発者向け資料をまとめています。
+利用ガイド、基本概念、API リファレンス、研究ノート、開発者向け資料を掲載しています。
 
 ## インストール
 
