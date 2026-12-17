@@ -29,8 +29,7 @@ function print_banner()
     start_color = 81
     end_color = 76
     
-    # ASCII Art の作成（Hoffmanの 'H' や MZV を意識したデザイン）
-    # ここでは数学的な「重み」や「深さ」をイメージした抽象的なデザインにしている
+    # ASCII Art の作成（Hoffmanの 'H' や MZV を意識したデザイン） 
     logo = raw"""
      __  _________    __     _    _        __  __                       
     |  \/ /___\ \/   / /    | |  | |      / _|/ _|                      
@@ -48,25 +47,18 @@ function print_banner()
         isempty(line) && continue
         len = length(line)
         for (i, char) in enumerate(line)
-            # 線形補間で色を決定 (i=1 で 81, i=len で 76)
-            # 数値が減る方向なので max(76, 81 - ...) で制御
             t = (i - 1) / (len > 1 ? len - 1 : 1)
             c = round(Int, start_color + t * (end_color - start_color))
-            
             printstyled(char, color=c, bold=true)
         end
         println()
     end
     println()
     printstyled("  ", ">>> Multiple Zeta Values & Hoffman Algebra Package\n\n", color=:white)
-
     printstyled("  GitHub: https://github.com/YuttariKanata/MzvHoffmanAlgebra.jl\n\n", color=248)
-
-    # バージョン情報や更新日の表示（任意）
     printstyled("  $(rpad(string(pkgversion(MzvHoffmanAlgebra)),10)) | $(today()) | Happy Computing with MZVs!\n", color=:light_black)
     println("-"^70)
 end
-
 
 
 #########################################################
@@ -84,8 +76,6 @@ end
 #  └─ OpDeriv
 # 
 #########################################################
-
-
 
 
        # core/types.jl
@@ -127,6 +117,9 @@ export MZVPoleExpansion, mzv_pole_expansion
        # mzv/duality.jl
 export dual, Hoffman_dual, Landen_dual,
        Hoffman_hom, Hoffman_antihom, starword_to_word
+
+       # mzv/drop1.jl
+export drop1_reduce
 
        # mzv/derivations.jl
 export dell, Hoffman_derivation
