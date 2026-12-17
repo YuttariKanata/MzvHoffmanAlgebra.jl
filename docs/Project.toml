@@ -7,3 +7,7 @@ MzvHoffmanAlgebra = "c963f718-e780-4a39-abe6-39cbaa8cd120"
 [sources]
 Drop1 = {url = "https://github.com/YuttariKanata/Drop1.jl", rev = "0051d1e46d56cf583e06e599f133eae817c1ebd0"}
 InPlace = {url = "https://github.com/YuttariKanata/InPlace.jl", rev = "5c1695d9dd640a0690e95dd9603f2a0a88650271"}
+
+[compat]
+Documenter = "1"
+julia = "1.12"

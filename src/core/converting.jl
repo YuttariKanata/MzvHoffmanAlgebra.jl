@@ -114,7 +114,18 @@ index(s...)::IndexWord = IndexWord(s...)    # = Index(s...)にするべき？
 
 # [============== about Word ==============]
 HoffmanWord(s::Int...)::HoffmanWord = HoffmanWord(s)
+"""
+    x
+
+The Hoffman generator represented by the letter x (word entry zero).
+"""
 const x = HoffmanWord(0)
+
+"""
+    y
+
+The Hoffman generator represented by the letter y (word entry one).
+"""
 const y = HoffmanWord(1)
 
 HoffmanWord(v::Vector{Int})::HoffmanWord = HoffmanWord(Tuple{Vararg{Int}}(v))

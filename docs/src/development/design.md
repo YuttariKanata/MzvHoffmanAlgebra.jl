@@ -246,7 +246,7 @@ zagier_dimension は d_0=1, d_1=0, d_2=1, d_N=d_{N-2}+d_{N-3} を BigInt で独�
 - :over_reduced: quotient_dimension < d_N。関係式生成・係数・行列実装の誤り、または真でない関係式を含む可能性がある。
 - :not_checked: 一般の basis_mod_relations で期待次元を与えていない。
 
-一致は次元に関する整合性検査であり、各関係式そのものの正当性検証を置き換えるものではない。OpenAI の Zagier 定理の形式化と検証状況、既知の還元アルゴリズム、数学的な注意点は MZV_BASIS_RESEARCH.md に記録する。
+一致は次元に関する整合性検査であり、各関係式そのものの正当性検証を置き換えるものではない。OpenAI の Zagier 定理の形式化と検証状況、既知の還元アルゴリズム、数学的な注意点は ../research/mzv_basis.md に記録する。
 
 ## 6. 実装順序・品質ゲート
 
