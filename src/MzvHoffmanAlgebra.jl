@@ -121,6 +121,9 @@ export dual, Hoffman_dual, Landen_dual,
        # mzv/drop1.jl
 export drop1_reduce
 
+       # mzv/drop1.jl
+export drop1_reduce
+
        # mzv/derivations.jl
 export dell, Hoffman_derivation
 
