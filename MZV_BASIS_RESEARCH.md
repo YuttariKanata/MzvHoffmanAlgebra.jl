@@ -68,6 +68,17 @@ V_N/R_N^{\mathrm{selected}}
 basis_mod_relations / reduce_mod_relations のような意味を持たせるべきで、
 実数 MZV の基底と主張しない。
 
+さらに、実装上も次の点を区別して検査する必要がある。
+
+- solve_mzv_basis 自身は Rational{BigInt} 行列に対する通常の Gauss–Jordan 消去を使う。
+  bareiss_algorithm を使うのは別の実験関数 mzvbasis3 であり、両者は同じ処理ではない。
+- solve_mzv_basis の行列構築では、relation の各項について列辞書に存在する場合だけ係数を加え、
+  存在しない項は get(..., nothing) により黙って無視する。
+  その項が本当にゼロとして消去済みである保証がない限り、これは関係式の切り詰めになり得る。
+  将来の実装では、列空間外の項を見つけたら原則エラーにし、明示的に正当化された射影だけを許す。
+- したがって、PR #12 で検証した Bareiss primitive の正しさは solve_mzv_basis の正しさを保証しない。
+  関係式生成、行列への写像、Gauss–Jordan 消去、pivot からの解の復元を別々に検証する必要がある。
+
 ## 3. 数学的に確立している範囲と未解決点
 
 ### 3.1 Zagier の次元予想
