@@ -364,93 +364,209 @@ function solve_mzv2(n::Int)
 end
 
 
-function solve_mzv_basis(n::Int)
-    # 1. 全ての許容インデックスを取得
-    admis = admissible_indices(n)
-    
-    # 2. 列の順序付け: 深さが「大きい」ものを左（消去対象）、
-    # 「小さい」ものを右（基底候補）に配置する。
-    # 深さが同じなら辞書式順序で並べる。
-    sort!(admis, by = x -> (length(x), x), rev = true)
-    
-    admisdict = Dict{IndexWord, Int}(IndexWord(admis[i]) => i for i in eachindex(admis))
-    ncols = length(admis)
-    
-    # 3. 関係式の収集 (君の solve_mzv2 を利用)
-    # 注: hoffman_relation は weight n-1 -> n のものを想定
-    # solve_mzv2(n::Int)::Vector{Index} Indexの和が0になるものを集めている
-    raw_rels = solve_mzv2(n) 
-    
-    # 4. 行列の構築
-    # A * x = 0 の形式。行数は関係式の数、列数は admis の数
-    nrows = length(raw_rels)
-    A = zeros(Rational{BigInt}, nrows, ncols)
-    
-    for (r_idx, rel) in enumerate(raw_rels)
-        for (word, coeff) in rel
-            c_idx = get(admisdict, word, nothing)
-            if !isnothing(c_idx)
-                A[r_idx, c_idx] += coeff
-            end
+"""
+    RelationQuotientBasis
+
+Exact description of the quotient of a finite IndexWord vector space by a
+selected span of Index relations.
+
+Fields:
+- columns: ordered ambient basis of the input vector space.
+- pivot_columns, free_columns: 1-based column positions in columns.
+- pivot_indices, basis_indices: the corresponding words.
+- relation_basis: an exact RREF basis of the selected relation subspace.
+- reductions: each pivot word expressed as a linear combination of free words.
+- rank: dimension of the selected relation subspace over QQ.
+- relation_count: number of input relations, including zero/dependent rows.
+- weight, orientation: optional weight and index-convention metadata.
+
+This is a basis of a formal quotient by the supplied relations. It does not
+assert that the supplied relations span every relation among numerical MZVs.
+"""
+struct RelationQuotientBasis
+    columns::Vector{IndexWord}
+    pivot_columns::Vector{Int}
+    free_columns::Vector{Int}
+    pivot_indices::Vector{IndexWord}
+    basis_indices::Vector{IndexWord}
+    relation_basis::Vector{Index}
+    reductions::Dict{IndexWord,Index}
+    rank::Int
+    relation_count::Int
+    weight::Union{Nothing,Int}
+    orientation::Symbol
+end
+
+"""
+    basis_mod_relations(columns, relations; weight=nothing, orientation=:left)
+
+Compute the exact quotient basis of the vector space with ordered basis
+columns, modulo the row span of relations.
+
+Every term in every relation must belong to columns; out-of-space terms are
+an error and are never silently discarded. Rational coefficients are cleared
+row-by-row and reduced with the exact fraction-free Bareiss elimination.
+
+The result contains an independent RREF basis of the relation subspace and
+exact reductions of every pivot word to the free-column words.
+"""
+function basis_mod_relations(
+    columns::AbstractVector{IndexWord},
+    relations::AbstractVector{<:Index};
+    weight::Union{Nothing,Int}=nothing,
+    orientation::Symbol=:left,
+)::RelationQuotientBasis
+    orientation in (:left, :right) ||
+        throw(ArgumentError("orientation must be :left or :right"))
+    !isnothing(weight) && weight < 0 &&
+        throw(DomainError(weight, "weight must be nonnegative"))
+
+    ordered_columns = collect(columns)
+    length(unique(ordered_columns)) == length(ordered_columns) ||
+        throw(ArgumentError("columns must not contain duplicate IndexWord values"))
+
+    for word in ordered_columns
+        isempty(word) &&
+            throw(DomainError(word, "the ambient basis must not contain the empty index"))
+        all(>(0), word.t) ||
+            throw(DomainError(word, "index entries must be positive"))
+        if !isnothing(weight) && sum(BigInt, word.t) != weight
+            throw(ArgumentError("column $word does not have the requested weight $weight"))
+        end
+        admissible = orientation === :left ? last(word) >= 2 : first(word) >= 2
+        admissible ||
+            throw(ArgumentError("column $word is not admissible for orientation=$orientation"))
+    end
+
+    column_map = Dict{IndexWord,Int}(word => i for (i, word) in enumerate(ordered_columns))
+    nrows = length(relations)
+    ncols = length(ordered_columns)
+    matrix = zeros(BigInt, nrows, ncols)
+
+    # Clearing denominators independently in each row preserves its Q-span.
+    for (row, relation) in enumerate(relations)
+        row_scale = BigInt(1)
+        for coefficient in values(relation.terms)
+            row_scale = lcm(row_scale, denominator(coefficient))
+        end
+
+        for (word, coefficient) in relation.terms
+            column = get(column_map, word, 0)
+            column == 0 &&
+                throw(ArgumentError(
+                    "relation $row contains index $word outside the supplied columns",
+                ))
+            matrix[row, column] += numerator(coefficient) *
+                                  div(row_scale, denominator(coefficient))
         end
     end
 
+    pivot_columns, common_scale = bareiss_algorithm(matrix, nrows, ncols)
+    iszero(common_scale) &&
+        error("internal error: Bareiss elimination returned a zero common scale")
 
-    # 5. ガウスの消去法 (Row Echelon Form)
-    # ピボット選択を行い、上三角に近い形へ
-    pivots = Vector{Int}() # 各行のピボット列インデックス
-    curr_row = 1
-    for j in 1:ncols
-        #sb(A,9)
-        # j列目で非ゼロを持つ行を curr_row 以降から探す
-        #pivot_row = A[curr_row, j] != 0 ? 1 : nothing
-        pivot_row = findfirst(i -> A[i, j] != 0, curr_row:nrows)
-        #@show pivot_row A[curr_row, j]
-        if isnothing(pivot_row)
-            continue # この列は自由変数（基底の一部）
+    pivot_set = Set(pivot_columns)
+    free_columns = Int[column for column in 1:ncols if !(column in pivot_set)]
+    pivot_indices = ordered_columns[pivot_columns]
+    basis_indices = ordered_columns[free_columns]
+    rank = length(pivot_columns)
+
+    relation_basis = Vector{Index}(undef, rank)
+    reductions = Dict{IndexWord,Index}()
+    for (row, pivot_column) in enumerate(pivot_columns)
+        relation_terms = Dict{IndexWord,Rational{BigInt}}()
+        for column in 1:ncols
+            coefficient = matrix[row, column] // common_scale
+            iszero(coefficient) ||
+                (relation_terms[ordered_columns[column]] = coefficient)
         end
-        pivot_row += (curr_row - 1)
-        
-        # 行入れ替え
-        A[curr_row, :], A[pivot_row, :] = A[pivot_row, :], A[curr_row, :]
-        push!(pivots, j)
-        
-        # 正規化 (A[curr_row, j] を 1 に)
-        pivot_val = A[curr_row, j]
-        A[curr_row, :] .//= pivot_val
-        
-        # 他の行の掃き出し (Reduced Row Echelon Form を目指す)
-        for i in 1:nrows
-            if i != curr_row && A[i, j] != 0
-                factor = A[i, j]
-                A[i, :] -= factor * A[curr_row, :]
-            end
+        relation_basis[row] = Index(relation_terms)
+
+        reduction_terms = Dict{IndexWord,Rational{BigInt}}()
+        for column in free_columns
+            coefficient = -(matrix[row, column] // common_scale)
+            iszero(coefficient) ||
+                (reduction_terms[ordered_columns[column]] = coefficient)
         end
-        prev_pivot = pivot_val
-        curr_row += 1
-        curr_row > nrows && break
+        reductions[ordered_columns[pivot_column]] = Index(reduction_terms)
     end
 
+    return RelationQuotientBasis(
+        ordered_columns,
+        pivot_columns,
+        free_columns,
+        pivot_indices,
+        basis_indices,
+        relation_basis,
+        reductions,
+        rank,
+        nrows,
+        weight,
+        orientation,
+    )
+end
 
-    # 6. 結果の整理
-    # ピボットが立った列 = 他のインデックスで書けるもの
-    # ピボットが立たなかった列 = 基底 (Basis)
-    basis_indices = setdiff(1:ncols, pivots)
-    
-    solutions = Dict{IndexWord, Index}()
-    for (idx, p_col) in enumerate(pivots)
-        # s_{p_col} = - \sum_{non_pivot} A[idx, j] * s_j
-        expr = Index()
-        for j in (p_col + 1):ncols
-            if A[idx, j] != 0
-                #add_term!(expr, IndexWord(admis[j]), -A[idx, j])
-                expr -= copy( IndexWord(admis[j]) * A[idx, j] )
-            end
-        end
-        solutions[IndexWord(admis[p_col])] = expr
+function reverse_index_relation(relation::Index)::Index
+    terms = Dict{IndexWord,Rational{BigInt}}()
+    for (word, coefficient) in relation.terms
+        reversed_word = IndexWord(reverse(word.t))
+        terms[reversed_word] = get(terms, reversed_word, zero(Rational{BigInt})) +
+                               coefficient
+    end
+    return Index(terms)
+end
+
+"""
+    solve_mzv_basis(weight::Int; orientation=:left)
+
+Compute the quotient of the weight-weight admissible-index space by the
+specific relations currently generated by solve_mzv2.
+
+The return value is a RelationQuotientBasis, not a claim to have computed a
+basis of numerical MZVs. Its basis_indices span the formal quotient by this
+selected relation family; reductions expresses every pivot index in those
+free indices. relation_count records the number of generated rows, while
+rank records their exact rank over QQ.
+
+The relation family is experimental and is not known to span the full kernel
+of the MZV evaluation map. For orientation=:right, all indices and relations
+are reversed from the internally generated left-oriented presentation.
+"""
+function solve_mzv_basis(
+    weight::Int;
+    orientation::Symbol=:left,
+)::RelationQuotientBasis
+    weight >= 0 || throw(DomainError(weight, "weight must be nonnegative"))
+    orientation in (:left, :right) ||
+        throw(ArgumentError("orientation must be :left or :right"))
+
+    if weight <= 1
+        return basis_mod_relations(
+            IndexWord[],
+            Index[];
+            weight=weight,
+            orientation=orientation,
+        )
     end
 
-    return solutions, [admis[b] for b in basis_indices]
+    # Keep the historical priority: greater depth first, then reverse
+    # lexicographic order. The right presentation mirrors each left word.
+    admissible = admissible_indices(weight; orientation=:left)
+    sort!(admissible, by=word -> (length(word), word), rev=true)
+    columns = IndexWord.(admissible)
+    relations = solve_mzv2(weight)
+
+    if orientation === :right
+        columns = IndexWord[reverse(word.t) for word in columns]
+        relations = reverse_index_relation.(relations)
+    end
+
+    return basis_mod_relations(
+        columns,
+        relations;
+        weight=weight,
+        orientation=orientation,
+    )
 end
 
 #=

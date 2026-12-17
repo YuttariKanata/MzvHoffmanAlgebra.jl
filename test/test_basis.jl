@@ -111,3 +111,74 @@
         end
     end
 end
+
+
+@testset "Basis modulo selected MZV relations" begin
+    columns = IndexWord[
+        IndexWord(4),
+        IndexWord(2, 2),
+        IndexWord(1, 3),
+    ]
+    relations = Index[
+        Index(columns[1]) + 2 * Index(columns[2]) + (1 // 2) * Index(columns[3]),
+        2 * Index(columns[1]) + 4 * Index(columns[2]) + Index(columns[3]),
+        Index(columns[2]) - Index(columns[3]),
+    ]
+
+    result = basis_mod_relations(columns, relations; weight=4)
+    @test result.weight == 4
+    @test result.orientation === :left
+    @test result.columns == columns
+    @test result.pivot_columns == [1, 2]
+    @test result.free_columns == [3]
+    @test result.pivot_indices == columns[[1, 2]]
+    @test result.basis_indices == [columns[3]]
+    @test result.rank == 2
+    @test result.relation_count == 3
+    @test length(result.relation_basis) == 2
+    @test result.relation_basis[1] == Index(columns[1]) + (5 // 2) * Index(columns[3])
+    @test result.relation_basis[2] == Index(columns[2]) - Index(columns[3])
+    @test result.reductions[columns[1]] == -(5 // 2) * Index(columns[3])
+    @test result.reductions[columns[2]] == Index(columns[3])
+
+    for (pivot, reduction) in result.reductions
+        @test !(pivot in keys(reduction.terms))
+        @test all(word -> word in result.basis_indices, keys(reduction.terms))
+    end
+
+    # The quotient helper must never silently drop terms outside its column space.
+    @test_throws ArgumentError basis_mod_relations(
+        columns,
+        [Index(columns[1]) + Index(1, 1, 2)];
+        weight=4,
+    )
+    @test_throws ArgumentError basis_mod_relations(
+        [columns[1], columns[1]],
+        Index[],
+    )
+    @test_throws ArgumentError basis_mod_relations(
+        columns,
+        Index[];
+        orientation=:invalid,
+    )
+end
+
+@testset "solve_mzv_basis returns a relation-quotient result" begin
+    left = solve_mzv_basis(4)
+    right = solve_mzv_basis(4; orientation=:right)
+
+    @test left isa RelationQuotientBasis
+    @test left.weight == right.weight == 4
+    @test left.orientation === :left
+    @test right.orientation === :right
+    @test left.rank == right.rank
+    @test left.relation_count == right.relation_count
+    @test Set(Tuple.(right.columns)) == Set(reverse.(Tuple.(left.columns)))
+    @test length(left.basis_indices) == length(left.columns) - left.rank
+    @test length(right.basis_indices) == length(right.columns) - right.rank
+
+    @test solve_mzv_basis(0).rank == 0
+    @test isempty(solve_mzv_basis(1).basis_indices)
+    @test_throws DomainError solve_mzv_basis(-1)
+    @test_throws ArgumentError solve_mzv_basis(4; orientation=:invalid)
+end

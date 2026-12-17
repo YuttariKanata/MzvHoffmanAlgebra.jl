@@ -63,10 +63,10 @@ V_N/R_N^{\mathrm{selected}}
 しかし、関係式族が \(\ker(\operatorname{ev}_N)\) 全体を張る保証はない。
 その場合、自由列には実際には従属な MZV が残り得る。
 
-つまり、現在の関数は「採用した関係式族で割った形式商の基底候補」を計算する。
-現状の名前 solve_mzv_basis は強すぎる。今後は
-basis_mod_relations / reduce_mod_relations のような意味を持たせるべきで、
-実数 MZV の基底と主張しない。
+つまり、この計算が対象とするのは「採用した関係式族で割った形式商」である。
+solve_mzv_basis は既存名を維持するが、返り値の型を RelationQuotientBasis とし、
+実数 MZV の基底とは明確に区別する。任意の列空間・関係式族を扱う
+basis_mod_relations を線形代数の入口とする。
 
 さらに、実装上も次の点を区別して検査する必要がある。
 
@@ -200,9 +200,11 @@ basis_mod_relations のように、どの関係式空間で割ったかを明示
 返り値には pivot/free columns、rank、relation count を保持する。
 これにより「形式的にこの関係式族で割った基底」と「数学的に証明された生成系」を区別する。
 
-## 5. 当面の決定
+## 5. 実装済みの出力契約と当面の決定
 
-1. solve_mzv_basis は experimental internal function として残し、いまの段階で正しさを宣言しない。
+RelationQuotientBasis は形式商のデータを返す。特に reductions[p] は pivot 添字 p を free 添字の厳密な線形結合に置き換える式であり、relation_basis は入力関係式行空間の独立な RREF 基底である。relation_count は入力行数、rank は独立な関係式数を表す。
+
+1. solve_mzv_basis は experimental API として選択関係式族の形式商のみを返し、実数 MZV の完全な基底とは主張しない。
 2. Drop1 は独立パッケージ Drop1.jl を依存として利用し、MzvHoffmanAlgebra.jl には型変換と向きの調整だけを実装する。
 3. Confluence-based Hoffman reduction は別パッケージで理論・表現・係数環・行列アルゴリズムを研究し、成熟後に既存 MZV パッケージへ接続する。
 4. Zagier 次元予想の下界や数値 MZV の線形独立性を、単なる行列 rank の計算結果から主張しない。
