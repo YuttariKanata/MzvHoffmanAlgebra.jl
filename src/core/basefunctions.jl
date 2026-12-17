@@ -6,7 +6,7 @@ import Base: getindex, length, iterate, firstindex, eltype, isempty, copy, colle
 
 #=
 export is_monomial, is_hoffmanword, is_hoffman, is_index, is_indexword,
-       is_shuffleform, is_harmonicform, is_mplcombination, is_shuffleexpr, is_harmonicexpr, is_zetaexpr,
+       is_zetaexpr,
        is_admissible
 =#
 
@@ -336,17 +336,11 @@ end
 iszero(w::AbstractWord)::Bool     = false
 iszero(i::Index)::Bool            = isempty(i.terms)
 iszero(w::Hoffman)::Bool          = isempty(w.terms)
-#iszero(hrm::HarmonicForm)::Bool   =  # TODO
-#iszero(shf::ShuffleForm)::Bool    =  # TODO
-#iszero(mpl::MPLCombination)::Bool =  # TODO
 iszero(r::Poly)::Bool             = isempty(r.terms)
 
 isone(w::AbstractWord)::Bool     = isempty(w.t)
 isone(w::Hoffman)::Bool          = length(w) == 1 && haskey(w,HoffmanWord()) && isone(w[HoffmanWord()])
 isone(i::Index)::Bool            = length(i) == 1 && haskey(i,IndexWord()) && isone(i[IndexWord()])
-#isone(hrm::HarmonicForm)::Bool   =  # TODO
-#isone(shf::ShuffleForm)::Bool    =  # TODO
-#isone(mpl::MPLCombination)::Bool =  # TODO
 isone(r::Poly)::Bool             = length(r) == 1 && haskey(r,0) && isone(r[0])
 
 function is_admissible(idx::Index; orientation::Symbol = :left)::Bool
@@ -390,8 +384,6 @@ end
 
 zero(::Type{Index})::Index               = Index()
 zero(::Type{Hoffman})::Hoffman           = Hoffman()
-zero(::Type{HarmonicForm})::HarmonicForm = HarmonicForm()
-zero(::Type{ShuffleForm})::ShuffleForm   = ShuffleForm()
 function zero(::Type{Poly{A}})::Poly{A} where A
     return Poly{A}()
 end
@@ -415,8 +407,6 @@ end
 # Instance methods
 zero(::Index) = zero(Index)
 zero(::Hoffman) = zero(Hoffman)
-zero(::HarmonicForm) = zero(HarmonicForm)
-zero(::ShuffleForm) = zero(ShuffleForm)
 zero(::Poly{A}) where A = zero(Poly{A})
 
 one(::HoffmanWord) = one(HoffmanWord)
@@ -424,25 +414,16 @@ one(::IndexWord) = one(IndexWord)
 one(::Index) = one(Index)
 one(::Hoffman) = one(Hoffman)
 one(::Poly{A}) where A = one(Poly{A})
-# TODO: one for hrm shf mpl
 
 is_monomial(i::Index)::Bool        = length(i) == 1
 is_monomial(w::Hoffman)::Bool      = length(w) == 1
 is_monomial(w::AbstractWord)::Bool = true
-#is_monomial(hrm::HarmonicForm)::Bool        = # TODO
-#is_monomial(shf::ShuffleForm)::Bool         = # TODO
-#is_monomial(mpl::MPLCombination)::Bool      = # TODO
 is_monomial(r::Poly)::Bool         = length(r) == 1
 
 is_hoffmanword(a)::Bool    = typeof(a) === HoffmanWord
 is_hoffman(a)::Bool        = typeof(a) === Hoffman
 is_indexword(a)::Bool      = typeof(a) === IndexWord
 is_index(a)::Bool          = typeof(a) === Index
-is_shuffleform(a)::Bool    = typeof(a) === ShuffleForm
-is_harmonicform(a)::Bool   = typeof(a) === HarmonicForm
-is_mplcombination(a)::Bool = typeof(a) === MPLCombination
-is_shuffleexpr(a)::Bool    = typeof(a) <:  ShuffleExpr
-is_harmonicexpr(a)::Bool   = typeof(a) <:  HarmonicExpr
 is_zetaexpr(a)::Bool       = typeof(a) <:  ZetaExpr
 
 

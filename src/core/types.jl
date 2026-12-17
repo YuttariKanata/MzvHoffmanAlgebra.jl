@@ -4,8 +4,8 @@
 
 #=
 export AbstractOp, OpUp, OpDown, OpLeft, OpRight, OpMinus, OpTau, OpEta, OpPhi, OpDeriv, Operator,
-       MPL, ShuffleExpr, HarmonicExpr, ZetaExpr, NN, AbstractWord, HoffmanWord, Hoffman, IndexWord, Index,
-       ShuffleForm, HarmonicForm, MPLCombination, Poly, T,
+       ZetaExpr, NN, AbstractWord, HoffmanWord, Hoffman, IndexWord, Index,
+       Poly, T,
        set_index_orientation!, get_index_orientation
 =#
 
@@ -91,34 +91,7 @@ Operator() = Operator(AbstractOp[])
 """
 
 
-#########################################################
-######## Multiple Polylogarithm System ##################
-# 
-# MPL (abstract)
-#  ├─ ShuffleExpr (abstract)
-#  │    └─ ShuffleForm
-#  │
-#  ├─ HarmonicExpr (abstract)
-#  │    └─ HarmonicForm
-#  │
-#  └─ MPLCombination   # 有理数係数上の線形結合
-#
-# ZetaExpr (abstract)
-#   ├─ Hoffman
-#   ├─ Index
-#   ├─ MonoIndex
-#   └─ Word 
-#########################################################
-
-
-# 大枠：MPL 的なもの（抽象）
-abstract type MPL end
-
-# 代数構造で分類（抽象）
-abstract type ShuffleExpr  <: MPL end      # 反復積分系（shuffle 構造）
-abstract type HarmonicExpr <: MPL end      # z_i=1 に特化（調和和）
-
-# ζ 系（抽象）— 調和和の中でも ζ を中心に
+# Abstract base for the current zeta-valued expressions.
 abstract type ZetaExpr end
 
 # 有理数と整数
@@ -163,20 +136,6 @@ struct Index <: ZetaExpr
     end
 end
 Index() = Index(Dict{IndexWord,Rational{BigInt}}())
-
-# 一般の shuffle 形式
-struct ShuffleForm <: ShuffleExpr
-
-end
-# 一般の harmonic 形式
-struct HarmonicForm <: HarmonicExpr
-
-end
-
-# “MPL1つが複数の表現の有理係数線形結合”を許す総和器
-struct MPLCombination <: MPL
-    terms::Dict{MPL,Rational{BigInt}}     # 異なる具象（Hoffman/EulerSum/ShuffleForm）も混在OK
-end
 
 # 多項式一つで済ます
 struct Poly{A}

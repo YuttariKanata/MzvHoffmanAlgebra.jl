@@ -84,26 +84,17 @@ end
 # 
 #########################################################
 
-#########################################################
-######## Legacy expression placeholders #################
-#
-# MPL / ShuffleExpr / HarmonicExpr / ShuffleForm /
-# HarmonicForm / MPLCombination are retained for compatibility.
-# They are not the type foundation for the planned MLV system.
-# See DESIGN.md before extending this area.
-#
-#########################################################
+
 
 
        # core/types.jl
 export AbstractOp, OpUp, OpDown, OpLeft, OpRight, OpMinus, OpTau, OpEta, OpPhi, OpDeriv, Operator,
-       MPL, ShuffleExpr, HarmonicExpr, ZetaExpr, NN, AbstractWord, HoffmanWord, Hoffman, IndexWord, Index,
-       ShuffleForm, HarmonicForm, MPLCombination, Poly, T
+       ZetaExpr, NN, AbstractWord, HoffmanWord, Hoffman, IndexWord, Index, Poly, T
 
        # core/basefunctions.jl
 export multinomial, str_to_op, clean,
        is_monomial, is_hoffmanword, is_hoffman, is_index, is_indexword,
-       is_shuffleform, is_harmonicform, is_mplcombination, is_shuffleexpr, is_harmonicexpr, is_zetaexpr,
+       is_zetaexpr,
        is_admissible,
        idxprs, idxprs_r, idxdprs, idxdprs_r
 

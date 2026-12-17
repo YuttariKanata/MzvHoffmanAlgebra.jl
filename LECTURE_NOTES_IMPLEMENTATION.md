@@ -54,7 +54,7 @@
 | 2.5（p.71） | 多重 L 関数の極での主要部 | 未実装 | 多重 L 関数の解析接続・極・主要部を扱う機能はない。 |
 | 2.6（p.72） | ガウスーヤコビ和 | 未実装 | Gauss sum・Jacobi sum・指標和の型・演算・恒等式はない。 |
 
-> `MPL`、`ShuffleForm`、`HarmonicForm`、`MPLCombination` という型名は存在するが、現状の `ShuffleForm`/`HarmonicForm` は空の型定義であり、多重 L 値の実装とは数えない。
+> 旧版の未完成な MPL / shuffle / harmonic placeholder 型群は削除済みであり、第2章の MLV 機能は別途 colored index 型から実装する。
 
 ### 第3章 付録：ダイガンマ関数（p.80）
 
@@ -80,7 +80,7 @@
 
 | ファイル | 主な内容 | 棚卸し上の役割 |
 |---|---|---|
-| `src/core/types.jl` | Hoffman/Index/Poly、MPL 系の型 | 第1章の形式代数。MPL 系は未完成の枠組み。 |
+| `src/core/types.jl` | Hoffman/Index/Poly と作用素の型 | 第1章の形式代数の基本型。第2章の colored MLV 型は未実装。 |
 | `src/core/converting.jl`、`src/core/basefunctions.jl` | Hoffman 語と index の変換、許容性、単位元 | 1.1、1.2、1.4.2 の基盤。 |
 | `src/algebra/monomials.jl`、`src/mzv/products.jl` | shuffle/stuffle/star-stuffle と power/square | 1.2、1.4.2、1.4.7、4.1 の基盤。 |
 | `src/mzv/regularization.jl` | shuffle/stuffle 正規化、`rho_t`、`rho` | 1.4.1–1.4.7 と 1.4.9 の中心。 |
