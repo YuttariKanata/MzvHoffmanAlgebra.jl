@@ -258,8 +258,8 @@ derivation_relation(IndexWord(2, 1), 1; orientation=:right)
 `shift(expr; t)` は \(S^t\) を作用させます。t は整数または有理数を指定でき、厳密な有理数演算を使います。`sharp_shift` は実装上、深さ d に対して \(2^d S^{1/2}\) を適用します。重さではなく深さでスケーリングされる点に注意してください。
 
 ```julia
-shift(HoffmanWord(1, 0, 1); t=1//2)
-sharp_shift(IndexWord(2, 1))
+shift(HoffmanWord(1, 0, 0); t=1//2)
+sharp_shift(IndexWord(1, 2))
 ```
 
 ## 9. 演算子
