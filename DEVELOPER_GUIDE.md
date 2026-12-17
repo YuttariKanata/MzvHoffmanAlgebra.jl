@@ -33,10 +33,7 @@ mutable です。したがって「深い意味で immutable」とは扱えま�
 `Hoffman` / `Index` / `Poly` を別の `Dict` のキーにする設計は避けてください。
 係数辞書の構築・集約には既存の `_add!` を優先して使います。
 
-`MPL`、`ShuffleExpr`、`HarmonicExpr`、`ShuffleForm`、`HarmonicForm`、
-`MPLCombination` は既存 API との互換性のため残している旧来の枠組みです。
-現在の多重 L 値実装を表すものではなく、新しい MLV 機能の基盤として拡張しないでください。
-整理・非推奨化は破壊的変更の扱いを決めたうえで別途行います。
+旧式の MPL placeholder 型群は削除済みです。現在の MLV 仕様は `DESIGN.md` を参照してください。
 
 ## 3. 向き (orientation)
 
@@ -78,7 +75,11 @@ Pkg.test()
 新しい恒等式は、可能な限り既存実装と独立な式変形・別表現・既知の低重さデータで
 照合してください。単に同じ関数を二度呼び出すテストは、数学的な独立検証にはなりません。
 
-## 7. 第2章を実装するとき
+## 7. MZV 基底計算
+
+`solve_mzv_basis` の現状・数理的な意味・今後の方針は [`MZV_BASIS_RESEARCH.md`](MZV_BASIS_RESEARCH.md) を参照してください。
+
+## 8. 第2章を実装するとき
 
 colored type、二種類の積、累積色写像、有限複シャッフル関係式の設計は
 [`DESIGN.md`](DESIGN.md) の「MLV 型設計」を参照してください。

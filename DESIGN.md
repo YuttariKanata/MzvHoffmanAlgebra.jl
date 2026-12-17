@@ -39,12 +39,11 @@
 - 内容が変わり得る線形結合・多項式を辞書キーに使わない。
 - 上記の改善は既存 API の互換性と性能を確認し、構造移動とは別の変更として行う。
 
-### 2.2 旧 MPL 型群
+### 2.2 抽象基底 `ZetaExpr`
 
-`MPL`、`ShuffleExpr`、`HarmonicExpr`、`ZetaExpr`、`ShuffleForm`、
-`HarmonicForm`、`MPLCombination` は、現在のコードでは未完成・互換用の枠組みを含む。
-新しい MLV の設計には流用しない。既存 export は当面維持し、整理や削除は別途
-互換性方針を定める。
+`ZetaExpr` は現行実装において `Hoffman`、`Index`、`AbstractWord` が共有する
+抽象基底として残す。これとは別に存在した未完成の MPL / shuffle / harmonic
+placeholder 階層は削除し、MLV の表現にも再利用しない。
 
 ## 3. MLV 型設計（第2章）
 
@@ -113,8 +112,8 @@ k_1 \ge 2 \quad\text{または}\quad (k_1=1 \text{ かつ } a_1\ne 0 \pmod M)
 - `stuffle_product(a, b)`: colored index の quasi-shuffle 積。二つの成分を merge するときは
   `(k,a) \circ (l,b) = (k+l, a+b \bmod M)` とする。
 
-したがって、shuffle 用・stuffle 用に `ShuffleExpr` / `HarmonicExpr` のような
-別の数学的表現型を作らない。二つの積は同じ線形空間上の別操作である。
+したがって、shuffle 用・stuffle 用に別々の数学的表現型を作らない。
+二つの積は同じ線形空間上の別操作である。
 `star_stuffle_product` は、通常の stuffle とは別の既存 API と整合する定義を
 colored の文脈でも必要に応じて追加するが、基礎の二積と意味を曖昧にしない。
 
@@ -217,7 +216,11 @@ src/mlv/
 MLV 用の nested Julia module も、公開 API と型境界が固まるまでは作らず、
 既存と同じトップレベル API から利用できる構成にする。
 
-## 5. 実装順序・品質ゲート
+## 5. MZV 基底計算の研究メモ
+
+現在の `solve_mzv_basis` は実験的な内部関数であり、真の MZV 基底を証明する API ではない。目的・選択関係式・既知の還元アルゴリズム・次の方針は [`MZV_BASIS_RESEARCH.md`](MZV_BASIS_RESEARCH.md) に記録する。
+
+## 6. 実装順序・品質ゲート
 
 ### Stage A — 仕様と配置の固定
 
@@ -247,10 +250,10 @@ MLV 用の nested Julia module も、公開 API と型境界が固まるまで�
 - 正規化・導分・極の主要部を順次追加する。
 - Gauss/Jacobi sum は独立の cyclotomic algebra として後段で扱う。
 
-## 6. 互換性方針
+## 7. 互換性方針
 
 - 今回のソース移動では既存の export 名・引数・返り値・型定義を変更しない。
 - `HoffmanWord`、`IndexWord`、`Hoffman`、`Index`、`Poly{A}` は互換性を優先する。
-- 旧 MPL 型群は当面残す。削除・非推奨化は将来の breaking release の計画に含める。
+- 削除した旧 MPL placeholder 群を復活させず、MLV は本仕様の colored type 設計に従って追加する。
 - MLV の API 名・色の規約・level の型制約を実装時に変更する場合は、この文書と対応テストを
   同じ変更で更新する。
