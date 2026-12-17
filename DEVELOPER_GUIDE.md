@@ -1,103 +1,86 @@
-# MultipleZetaValueHoffmanAlgebra.jl 開発者・高度専門家向けガイド
+# 開発者ガイド
 
-本ドキュメントは、**MultipleZetaValueHoffmanAlgebra.jl** のコードベースの拡張、最適化、あるいは理論的検証を行う開発者および数理専門家を対象としています。
+この文書は、現行コードを安全に読む・変更するための実務的な案内です。
+数学的な型設計、特に第2章「多重 L 値」の今後の設計判断は、リポジトリ直下の
+[`DESIGN.md`](DESIGN.md) を正とします。
 
----
+## 1. ソース構成
 
-## 1. 型システムと設計思想
+`src/MzvHoffmanAlgebra.jl` が単一の公開モジュールと export 群を管理します。
+内部を Chapter ごとの Julia submodule に分割するのではなく、現在のトップレベル API を
+維持したまま、数学的な役割に応じてファイルを配置しています。
 
-本パッケージの核心は、多重ゼータ値の代数構造 $\mathfrak{H} = \mathbb{Q}\langle x, y \rangle$ および $\mathfrak{H}^1 = \mathbb{Q}\langle z_1, z_2, \dots \rangle$ を Julia の型システムへ写像することにあります。
+- `src/core/`: 語・線形結合・多項式の基礎型、基本演算、変換、述語、表示、組合せ論。
+- `src/algebra/`: 単項式レベルの代数演算。
+- `src/mzv/`: 第1章の MZV 関係式・正規化・作用素・基底計算。第4章の MZSV に関係する
+  star-stuffle 機能もここに含みます。
+- `src/mlv/`: 第2章を実装するときに追加する予定の領域です。現時点では空の実装フォルダを
+  先に作らず、型と API の仕様を `DESIGN.md` に固定しています。
 
-### 階層構造
+`include` の順序は既存コードの依存関係を反映しています。ファイル移動や分割では、
+関数の定義順を不用意に変えず、まず `Pkg.test()` で全体を確認してください。
 
-* **AbstractWord**: 単項式（語）の抽象型。内部表現はハッシュ効率とメモリ効率を考慮し `Tuple{Vararg{Int}}` を採用しています。
-  * `HoffmanWord`: $x=0, y=1$ のビット列。
-  * `IndexWord`: 正整数の列 $(k_1, \dots, k_r)$。
-* **ZetaExpr**: 線形結合の抽象型。
-  * `Hoffman`, `Index`: `Dict{Word, Rational{BigInt}}` をラップし、有理数係数による有限線形結合を表現します。
-* **Poly{A}**: 多項式環 $R[T]$。係数 $A$ に `Hoffman` や `Index` を取ることで、正規化パラメーター $T$ を含む代数計算を可能にします。
+## 2. 現行の基本型
 
-### 不変性と破壊的操作
+- `HoffmanWord` と `IndexWord` は単項式・語を表します。語は不変な値として扱い、
+  線形結合の辞書キーに使います。
+- `Hoffman` と `Index` は、それぞれの語をキーとする有限有理数線形結合です。
+- `Poly{A}` は係数型 `A` を持つ形式多項式です。正規化では既存の `Poly{Index}` や
+  `Poly{Hoffman}` を利用します。
 
-* **Immutability**: すべての `Word` 型は不変 (Immutable) です。
-* **_add! ヘルパー**: 線形結合の構築時には、内部関数 `_add!(dict, word, coeff)` を使用してください。これは係数が 0 になった項を即座に削除し、辞書のスパース性を維持するための最適化です。
+`Hoffman`、`Index`、`Poly` は immutable な struct であっても、内部の `Dict` は
+mutable です。したがって「深い意味で immutable」とは扱えません。内容を変更し得る
+`Hoffman` / `Index` / `Poly` を別の `Dict` のキーにする設計は避けてください。
+係数辞書の構築・集約には既存の `_add!` を優先して使います。
 
----
+`MPL`、`ShuffleExpr`、`HarmonicExpr`、`ShuffleForm`、`HarmonicForm`、
+`MPLCombination` は既存 API との互換性のため残している旧来の枠組みです。
+現在の多重 L 値実装を表すものではなく、新しい MLV 機能の基盤として拡張しないでください。
+整理・非推奨化は破壊的変更の扱いを決めたうえで別途行います。
 
-## 2. 低レイヤー演算（monomials.jl）
+## 3. 向き (orientation)
 
-高レベルな積演算（`shuffle_product`, `stuffle_product`）の実装は、パフォーマンス上の理由から `monomials.jl` に分離された単項式レベルの演算に依存しています。
+既存の MZV API は `orientation=:left` と `orientation=:right` の二つの語順を扱います。
 
-### シャッフル積の最適化
+- `:left`: `z_k = yx^{k-1}` の向き。
+- `:right`: `z_k = x^{k-1}y` の向き。
 
-* **動的計画法 (DP)**: インデックス表記におけるシャッフル積 `monomial_sh_i` は、Hoffman 表記への変換を経由せず、直接ブロックベースの DP アルゴリズムで計算されます。これにより、重さや深さが大きい語の計算において、中間オブジェクトの生成を劇的に抑制しています。
-* **Suffix-recursive**: 低レイヤーの実装では、Vector の `push!` や `append!` と相性の良い後方再帰的 (Suffix-recursive) な定義を採用しています。
+変換・許容性・積・正規化・双対性を比較するときは、同じ向きで比較するか、
+明示的に語順を反転してください。新しい関係式 API では、引数・戻り値の向きと
+既定値を docstring に記載します。
 
----
+## 4. 積と低レイヤー
 
-## 3. 向き (Orientation) と正規化の厳密性
+高レベルの `shuffle_product`、`stuffle_product`、`star_stuffle_product` は、
+単項式の組合せ演算に依存します。単項式処理は `src/algebra/monomials.jl` に置き、
+線形結合への係数集約は `_add!` などを通じて行います。
 
-MZV の代数的定式化において、生成元 $z_k$ の定義（向き）の選択は計算結果に直結します。
+積の最適化では、値の一致だけでなく、可換性・結合性・重さ保存・左右両 convention の
+整合性を小さい厳密例で確認してください。
 
-### Orientation の統一
+## 5. 厳密係数と数値計算の境界
 
-パッケージ全体で `:left` ($z_k = yx^{k-1}$) をデフォルトとしていますが、変換・正規化・導分の各関数は必ず `orientation` キーワード引数を受け取る設計になっています。
+形式的な関係式・正規化係数には `Rational{BigInt}` を使います。
+現在のパッケージは MZV/MLV の数値評価器を提供するものではありません。
+第2章の MLV についても、まずは colored index の形式代数と関係式を対象とし、
+解析的・数値的な評価器は別の仕様決定なしに追加しません。
 
-* **`:left`**: 発散成分は語の末尾（インデックスの最後）に現れます。
-* **`:right`**: 発散成分は語の先頭（インデックスの最初）に現れます。
+## 6. テスト
 
-### 正規化カーネル (`_regularize`)
+テストの入口は `test/runtests.jl` です。第1章の基本テスト、講義録に沿った例、
+正規化の独立検証、追加関係式テストを通して実行します。
 
-`regularization.jl` の `_regularize` 関数は、代数的な正規化（$y$ または $1$ を不定元 $T$ と見なす操作）を抽象化しています。
+~~~julia
+using Pkg
+Pkg.test()
+~~~
 
-1. 語を「収束部分」と「発散端の $n$ 個の連続成分」に分解。
-2. 代数的な積演算（shuffle または stuffle）の逆を適用し、再帰的に有限部分を抽出。
+新しい恒等式は、可能な限り既存実装と独立な式変形・別表現・既知の低重さデータで
+照合してください。単に同じ関数を二度呼び出すテストは、数学的な独立検証にはなりません。
 
----
+## 7. 第2章を実装するとき
 
-## 4. 演算子システム (AbstractOp)
-
-インデックス代数 $\mathfrak{H}^1$ への作用素は、`AbstractOp` を継承する構造体群として実装されています。
-
-* **Operator**: `Vector{AbstractOp}` のラッパーであり、積 `*` による合成はベクトルの連結に対応します。
-* **clean 関数**: 演算子の合成時、隣接する同種の作用素の合算や、双対作用素 $\tau$ の対合性 ($\tau^2 = id$) による簡約を自動的に行います。
-* **作用の優先順位**: `op * idx` の形式で作用させる際、演算子は **右から左** （数学的な写像の合成順序）へ順次適用されます。
-
----
-
-## 5. 線形写像の実装パターン
-
-新しい代数関係式や準同型写像を実装する場合、以下のテンプレートが推奨されます。
-
-```julia
-function my_linear_map(h::Hoffman)
-    new_terms = Dict{HoffmanWord, Rational{BigInt}}()
-    for (w, c) in h.terms
-        # 単項式に対する作用を計算 (結果は Hoffman 型)
-        image = apply_to_word(w) 
-        # _add! を用いて結果をマージ
-        for (iw, ic) in image.terms
-            _add!(new_terms, iw, ic * c)
-        end
-    end
-    return Hoffman(new_terms)
-end
-```
-
----
-
-## 6. テストと品質管理
-
-数学的ライブラリである性質上、微小なバグが巨大な計算結果の誤りを生むため、多層的なテストを要求します。
-
-* **Property-based Testing**: `test_all.jl` に含まれる `rand_hoffman` 等を用いたランダムテストにより、加法の交換則や積の結合則、分配則を検証してください。
-* **既知データ検証**: 歴史的に知られている $\rho$ 写像の値や導分関係式の結果を用いた回帰テスト（`test_datas.jl`）をパスする必要があります。
-* **BigInt の強制**: 係数計算には必ず `Rational{BigInt}` を使用してください。MZV の関係式では、重さ 20 程度でも分子・分母が通常の 64bit 整数を容易に超過します。
-
----
-**参照元:**
-
-* DEVELOPER_GUIDE.md: 型定義
-* monomials.jl: 単項式アルゴリズム
-* regularization.jl: $\rho$ 写像の実装
-* types.jl: 作用素階層構造
+colored type、二種類の積、累積色写像、有限複シャッフル関係式の設計は
+[`DESIGN.md`](DESIGN.md) の「MLV 型設計」を参照してください。
+特に、shuffle/stuffle の違いを型階層として表現せず、同一の colored vector space に
+二つの積を定義する方針を維持してください。

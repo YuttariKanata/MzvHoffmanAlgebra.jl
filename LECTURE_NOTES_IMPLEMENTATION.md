@@ -4,6 +4,7 @@
 - 参照 PDF：[MZV_LectureNotes.pdf](https://www2.math.kyushu-u.ac.jp/~mkaneko/papers/MZV_LectureNotes.pdf)
 - 目次の確認日：2026-12-15
 - この表はリポジトリの実装を読んで作成した機能棚卸しであり、各定理の数学的正当性を全て証明したという意味ではない。
+- 設計上の詳細・今後の MLV 型設計はリポジトリ直下の `DESIGN.md` を参照する。
 - 第1章については形式代数・関係式生成を今回の実装対象とする。多重級数の数値評価器、数値積分器、複素解析接続・数値評価は対象外とする。
 
 ## 判定基準
@@ -79,18 +80,18 @@
 
 | ファイル | 主な内容 | 棚卸し上の役割 |
 |---|---|---|
-| `src/types.jl` | Hoffman/Index/Poly、MPL 系の型 | 第1章の形式代数。MPL 系は未完成の枠組み。 |
-| `src/converting.jl`、`src/basefunctions.jl` | Hoffman 語と index の変換、許容性、単位元 | 1.1、1.2、1.4.2 の基盤。 |
-| `src/monomials.jl`、`src/products.jl` | shuffle/stuffle/star-stuffle と power/square | 1.2、1.4.2、1.4.7、4.1 の基盤。 |
-| `src/regularization.jl` | shuffle/stuffle 正規化、`rho_t`、`rho` | 1.4.1–1.4.7 と 1.4.9 の中心。 |
-| `src/duals.jl` | dual、Hoffman dual、Landen dual、star-word 展開 | 1.3、4.2、4.1 の一部。 |
-| `src/derivations.jl` | `Hoffman_derivation`、`dell` | 1.5.1、1.5.3 の基盤。 |
-| `src/calc.jl` | `admissible_indices`、関係式行列の構築・消去、基底計算 | 関係式計算の補助アルゴリズム。関係式そのものの生成 API は `src/relations.jl` に集約。`solve_mzv_basis` などは引き続き開発中。 |
-| `src/relations.jl` | 古典的関係式、導分関係式、一般複シャッフルと和公式 | 1.3–1.5 の形式的関係式を生成。 |
-| `src/mzv_poles.jl` | 一変数多重ゼータ関数の主要部 | 1.4.9 の主要部係数を `Index` 形式で厳密計算。 |
-| `src/mathcore.jl` | 組合せ論、分割、`zagier_dim` | 関係式・基底計算の補助。 |
-| `src/interporation.jl` | `shift`、`sharp_shift` | 講義録の章立て外にある拡張機能。 |
-| `src/operators.jl` | index への演算子作用 | 関係式生成の補助的な記法。 |
+| `src/core/types.jl` | Hoffman/Index/Poly、MPL 系の型 | 第1章の形式代数。MPL 系は未完成の枠組み。 |
+| `src/core/converting.jl`、`src/core/basefunctions.jl` | Hoffman 語と index の変換、許容性、単位元 | 1.1、1.2、1.4.2 の基盤。 |
+| `src/algebra/monomials.jl`、`src/mzv/products.jl` | shuffle/stuffle/star-stuffle と power/square | 1.2、1.4.2、1.4.7、4.1 の基盤。 |
+| `src/mzv/regularization.jl` | shuffle/stuffle 正規化、`rho_t`、`rho` | 1.4.1–1.4.7 と 1.4.9 の中心。 |
+| `src/mzv/duality.jl` | dual、Hoffman dual、Landen dual、star-word 展開 | 1.3、4.2、4.1 の一部。 |
+| `src/mzv/derivations.jl` | `Hoffman_derivation`、`dell` | 1.5.1、1.5.3 の基盤。 |
+| `src/mzv/basis.jl` | `admissible_indices`、関係式行列の構築・消去、基底計算 | 関係式計算の補助アルゴリズム。関係式そのものの生成 API は `src/mzv/relations.jl` に集約。`solve_mzv_basis` などは引き続き開発中。 |
+| `src/mzv/relations.jl` | 古典的関係式、導分関係式、一般複シャッフルと和公式 | 1.3–1.5 の形式的関係式を生成。 |
+| `src/mzv/poles.jl` | 一変数多重ゼータ関数の主要部 | 1.4.9 の主要部係数を `Index` 形式で厳密計算。 |
+| `src/core/mathcore.jl` | 組合せ論、分割、`zagier_dim` | 関係式・基底計算の補助。 |
+| `src/mzv/interpolation.jl` | `shift`、`sharp_shift` | 講義録の章立て外にある拡張機能。 |
+| `src/mzv/operators.jl` | index への演算子作用 | 関係式生成の補助的な記法。 |
 
 ## テストの現状と不足
 

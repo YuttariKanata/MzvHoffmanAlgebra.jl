@@ -85,99 +85,88 @@ end
 #########################################################
 
 #########################################################
-######## Multiple Polylogarithm System ##################
-# 
-# MPL (abstract)
-#  ├─ ShuffleExpr (abstract)
-#  │    └─ ShuffleForm
-#  │
-#  ├─ HarmonicExpr (abstract)
-#  │    ├─ ZetaExpr (abstract)
-#  │    │    ├─ Hoffman
-#  │    │    ├─ Index
-#  │    │    └─ MonoIndex
-#  │    │       (Word)
-#  │    └─ HarmonicForm
-#  │
-#  └─ MPLCombination   # 有理数係数上の線形結合
-# 
+######## Legacy expression placeholders #################
+#
+# MPL / ShuffleExpr / HarmonicExpr / ShuffleForm /
+# HarmonicForm / MPLCombination are retained for compatibility.
+# They are not the type foundation for the planned MLV system.
+# See DESIGN.md before extending this area.
+#
 #########################################################
 
 
-
-
-       # types.jl
+       # core/types.jl
 export AbstractOp, OpUp, OpDown, OpLeft, OpRight, OpMinus, OpTau, OpEta, OpPhi, OpDeriv, Operator,
        MPL, ShuffleExpr, HarmonicExpr, ZetaExpr, NN, AbstractWord, HoffmanWord, Hoffman, IndexWord, Index,
        ShuffleForm, HarmonicForm, MPLCombination, Poly, T
 
-       # basefunctions.jl
+       # core/basefunctions.jl
 export multinomial, str_to_op, clean,
        is_monomial, is_hoffmanword, is_hoffman, is_index, is_indexword,
        is_shuffleform, is_harmonicform, is_mplcombination, is_shuffleexpr, is_harmonicexpr, is_zetaexpr,
        is_admissible,
        idxprs, idxprs_r, idxdprs, idxdprs_r
 
-       # converting.jl
+       # core/converting.jl
 export index, x, y
 
-       # arithmetic.jl
+       # core/arithmetic.jl
 export shift_degree
 
-       # products.jl
+       # mzv/products.jl
 export shuffle_product, stuffle_product, star_stuffle_product,
        ш, ⨝, ∗, ⋆,
        shuffle_pow, stuffle_pow, star_stuffle_pow,
        st_index1_pow, sh_y_pow
 
-       # regularization.jl
+       # mzv/regularization.jl
 export stuffle_regularization, shuffle_regularization, stuffle_regularization_polynomial, shuffle_regularization_polynomial, rho, rho_t
 
-       # relations.jl
+       # mzv/relations.jl
 export regularized_double_shuffle_relation, regularized_double_shuffle_relations,
        duality_relation, duality_relations, hoffman_relation, hoffman_relations,
        ohno_relation, ohno_relations, derivation_relation, derivation_relations,
        le_murakami_relation, le_murakami_relations,
        sum_formula_relation, sum_formula_relations, sum_formula_derivation
 
-       # mzv_poles.jl
+       # mzv/poles.jl
 export MZVPoleExpansion, mzv_pole_expansion
 
-       # duals.jl
+       # mzv/duality.jl
 export dual, Hoffman_dual, Landen_dual,
        Hoffman_hom, Hoffman_antihom, starword_to_word
 
-       # derivations.jl
+       # mzv/derivations.jl
 export dell, Hoffman_derivation
 
-       # accessors.jl
+       # core/accessors.jl
 export sortedprint, upper_represent
 
-       # operators.jl
+       # mzv/operators.jl
 export left_act, right_act, ⬆️, ➡️, ⬇️, ⬅️, ➖, up, right, down, left, minus, τ, 𖼷, η, ⋁, φ, ∂,
        WordtoOperator
 
-       # interporation.jl
+       # mzv/interpolation.jl
 export shift, sharp_shift
 ;
 
 
-include("mathcore.jl")
-include("types.jl")
-include("basefunctions.jl")
-include("converting.jl")
-include("arithmetic.jl")
-include("monomials.jl")
-include("products.jl")
-include("regularization.jl")
-include("duals.jl")
-include("derivations.jl")
-include("accessors.jl")
-include("operators.jl")
-include("interporation.jl")
-include("calc.jl")
-include("relations.jl")
-include("mzv_poles.jl")
+include("core/mathcore.jl")
+include("core/types.jl")
+include("core/basefunctions.jl")
+include("core/converting.jl")
+include("core/arithmetic.jl")
+include("algebra/monomials.jl")
+include("mzv/products.jl")
+include("mzv/regularization.jl")
+include("mzv/duality.jl")
+include("mzv/derivations.jl")
+include("core/accessors.jl")
+include("mzv/operators.jl")
+include("mzv/interpolation.jl")
+include("mzv/basis.jl")
+include("mzv/relations.jl")
+include("mzv/poles.jl")
 
 
 end
